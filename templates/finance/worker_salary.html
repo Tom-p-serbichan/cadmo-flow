@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}My salary | CADMO FLOW{% endblock %}
+{% block page_label %}My salary{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PERSONAL FINANCIAL INFORMATION</span>
+        <h1>My salary</h1>
+        <p>Your attendance-based salary statements and recorded payments.</p>
+    </div>
+</section>
+
+<section class="salary-table-card">
+    <div class="salary-table-heading">
+        <div><h2>Monthly salary statements</h2><p>Only your own salary and payment details are shown.</p></div>
+    </div>
+    {% if statements %}
+        <div class="salary-table-wrap">
+            <table class="salary-table worker-salary-table">
+                <thead>
+                    <tr><th>Month</th><th>Present</th><th>Half day</th><th>Absent</th><th>Working days</th><th>Earned</th><th>Payable</th><th>Paid</th><th>Remaining</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for statement in statements %}
+                        <tr>
+                            <td><a href="{% url 'finance:salary_statement' statement.pk %}">{{ statement.salary_month|date:"F Y" }}</a></td>
+                            <td>{{ statement.present_days }}</td>
+                            <td>{{ statement.half_days }}</td>
+                            <td>{{ statement.absent_days }}</td>
+                            <td>{{ statement.total_working_days|floatformat:"-1" }}</td>
+                            <td>₹{{ statement.earned_wage|floatformat:2 }}</td>
+                            <td>₹{{ statement.payable_amount|floatformat:2 }}</td>
+                            <td>₹{{ statement.amount_paid|floatformat:2 }}</td>
+                            <td>₹{{ statement.remaining_balance|floatformat:2 }}</td>
+                            <td><span class="salary-status salary-status-{{ statement.payment_status }}">{{ statement.payment_status_label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="worker-salary-history-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Open a month to view the full calculation and payment history.</div>
+    {% else %}
+        <div class="salary-empty-state">
+            <span class="salary-empty-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+            <h2>No salary statements available</h2>
+            <p>Your monthly salary details will appear here after the Farmer generates a statement.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

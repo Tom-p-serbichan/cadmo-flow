@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Salary statement | CADMO FLOW{% endblock %}
+{% block page_label %}Salary statement{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> SALARY STATEMENT</span>
+        <h1>{{ statement.worker.user.get_full_name|default:statement.worker.user.username }}</h1>
+        <p>{{ statement.worker.worker_id }} <span>·</span> {{ statement.salary_month|date:"F Y" }}</p>
+    </div>
+    <div class="salary-statement-heading-actions">
+        {% if can_record_payment and statement.remaining_balance > 0 %}
+            <a class="btn salary-primary-action" href="{% url 'finance:record_payment' statement.pk %}">
+                <i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment
+            </a>
+        {% endif %}
+        {% if can_record_payment %}
+            <a class="salary-secondary-action" href="{% url 'finance:monthly_salary' %}?month={{ statement.salary_month|date:'Y-m' }}">Monthly salaries</a>
+        {% else %}
+            <a class="salary-secondary-action" href="{% url 'finance:worker_salary' %}">My salary history</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="salary-statement-summary">
+    <div class="salary-statement-summary-main">
+        <span>Final payable amount</span>
+        <strong>₹{{ statement.payable_amount|floatformat:2 }}</strong>
+        <span class="salary-status salary-status-{{ statement.payment_status }}">{{ statement.payment_status_label }}</span>
+    </div>
+    <div class="salary-statement-balance">
+        <div><span>Amount paid</span><strong>₹{{ statement.amount_paid|floatformat:2 }}</strong></div>
+        <div><span>Remaining balance</span><strong>₹{{ statement.remaining_balance|floatformat:2 }}</strong></div>
+    </div>
+</section>
+
+<section class="salary-detail-grid">
+    <article class="salary-detail-card">
+        <div class="salary-detail-heading"><i class="bi bi-calendar2-check" aria-hidden="true"></i><div><h2>Attendance summary</h2><p>Saved attendance for {{ statement.salary_month|date:"F Y" }}.</p></div></div>
+        <dl class="salary-detail-list">
+            <div><dt>Daily wage</dt><dd>₹{{ statement.daily_wage|floatformat:2 }}</dd></div>
+            <div><dt>Present days</dt><dd>{{ statement.present_days }}</dd></div>
+            <div><dt>Half days</dt><dd>{{ statement.half_days }}</dd></div>
+            <div><dt>Absent days</dt><dd>{{ statement.absent_days }}</dd></div>
+            <div><dt>Total working days</dt><dd>{{ statement.total_working_days|floatformat:"-1" }}</dd></div>
+        </dl>
+    </article>
+    <article class="salary-detail-card">
+        <div class="salary-detail-heading"><i class="bi bi-calculator" aria-hidden="true"></i><div><h2>Salary calculation</h2><p>Amounts are stored as decimal currency values.</p></div></div>
+        <dl class="salary-detail-list">
+            <div><dt>Full-day wages</dt><dd>₹{{ statement.daily_wage|floatformat:2 }} × {{ statement.present_days }}</dd></div>
+            <div><dt>Half-day wages</dt><dd>{{ statement.half_days }} × ₹{{ statement.daily_wage|floatformat:2 }} × 0.5</dd></div>
+            <div><dt>Earned wage</dt><dd>₹{{ statement.earned_wage|floatformat:2 }}</dd></div>
+            <div><dt>Additional payments</dt><dd>+ ₹{{ statement.additional_payments|floatformat:2 }}</dd></div>
+            <div><dt>Deductions</dt><dd>− ₹{{ statement.deductions|floatformat:2 }}</dd></div>
+            <div><dt>Advances</dt><dd>− ₹{{ statement.advances|floatformat:2 }}</dd></div>
+            <div class="salary-detail-total"><dt>Final payable</dt><dd>₹{{ statement.payable_amount|floatformat:2 }}</dd></div>
+        </dl>
+    </article>
+</section>
+
+<section class="salary-table-card salary-payment-history">
+    <div class="salary-table-heading">
+        <div><h2>Payment history</h2><p>Recorded salary payments for this statement.</p></div>
+        {% if can_record_payment and statement.remaining_balance > 0 %}
+            <a href="{% url 'finance:record_payment' statement.pk %}">Record payment <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </div>
+    {% if statement.payments.all %}
+        <div class="salary-table-wrap">
+            <table class="salary-table">
+                <thead><tr><th>Payment date</th><th>Method</th><th>Reference / remarks</th><th>Recorded by</th><th>Amount</th></tr></thead>
+                <tbody>
+                    {% for payment in statement.payments.all %}
+                        <tr>
+                            <td>{{ payment.payment_date|date:"j M Y" }}</td>
+                            <td>{{ payment.get_method_display }}</td>
+                            <td>{{ payment.reference|default:"—" }}</td>
+                            <td>{{ payment.recorded_by.get_full_name|default:payment.recorded_by.username }}</td>
+                            <td>₹{{ payment.amount|floatformat:2 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="salary-empty-inline"><i class="bi bi-receipt" aria-hidden="true"></i><span>No payments have been recorded for this statement.</span></div>
+    {% endif %}
+</section>
+
+<div class="salary-print-button-wrap"><button class="salary-secondary-action" type="button" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print statement</button></div>
+{% endblock %}

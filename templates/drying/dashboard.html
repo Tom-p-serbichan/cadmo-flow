@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Machine drying | CADMO FLOW{% endblock %}
+{% block page_label %}Machine drying{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> POST-HARVEST OPERATIONS</span><h1>Machine drying</h1><p>Track full-harvest drying batches, conversion yield, weight loss and available stock.</p></div>
+    <div class="plantation-heading-actions">
+        <a class="plantation-secondary-action" href="{% url 'drying:stock' %}"><i class="bi bi-box-seam" aria-hidden="true"></i> Dried stock</a>
+        <a class="plantation-secondary-action" href="{% url 'drying:history' %}"><i class="bi bi-list-ul" aria-hidden="true"></i> Batch history</a>
+        <a class="btn plantation-primary-action" href="{% url 'drying:create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Start batch</a>
+    </div>
+</section>
+
+<section class="harvest-summary-grid" aria-label="Drying summary">
+    <article class="harvest-summary-card"><span>Drying batches</span><strong>{{ record_count }}</strong><small>Authorized batches</small></article>
+    <article class="harvest-summary-card"><span>In progress</span><strong>{{ in_progress_count }}</strong><small>{{ not_started_count }} not started</small></article>
+    <article class="harvest-summary-card"><span>Completed</span><strong>{{ completed_count }}</strong><small>Actual completed batches</small></article>
+    <article class="harvest-summary-card"><span>Fresh input</span><strong>{{ fresh_total_kg }} kg</strong><small>Completed batches only</small></article>
+    <article class="harvest-summary-card"><span>Dried output</span><strong>{{ dried_total_kg }} kg</strong><small>Weight loss {{ weight_loss_kg }} kg</small></article>
+    <article class="harvest-summary-card"><span>Average yield</span><strong>{{ average_yield }}%</strong><small>Output / fresh input by weight</small></article>
+</section>
+
+<section class="plantation-table-card harvest-analytics-filters">
+    <form method="get" class="harvest-filter-form">
+        <div class="plantation-panel-heading"><div><h2>Drying report filters</h2><p>Charts use completed batches within the selected completion-date range. Mass values are normalized to kilograms.</p></div></div>
+        <div class="harvest-filter-grid">
+            {% for field in form %}
+                <div class="plantation-filter-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>
+            {% endfor %}
+        </div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Update reports</button><a href="{% url 'drying:dashboard' %}">Reset</a></div>
+    </form>
+</section>
+
+<section class="harvest-chart-grid" aria-label="Drying analytics">
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Monthly drying quantities</h2><p>Fresh input and dried output, in kilograms</p></div></div><div class="harvest-chart-wrap"><canvas id="drying-monthly-chart" role="img" aria-label="Monthly fresh and dried quantities in kilograms"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Daily weight loss</h2><p>Difference between fresh and dried mass, in kilograms</p></div></div><div class="harvest-chart-wrap"><canvas id="drying-daily-chart" role="img" aria-label="Daily weight loss in kilograms"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Monthly yield</h2><p>Weighted dried output as a percentage of fresh input</p></div></div><div class="harvest-chart-wrap"><canvas id="drying-yield-chart" role="img" aria-label="Monthly drying yield percentage"></canvas></div></article>
+</section>
+
+<section class="plantation-table-card">
+    <div class="salary-table-heading"><div><h2>Recent drying batches</h2><p>Batch figures use the complete harvest quantity snapshot.</p></div><a href="{% url 'drying:history' %}">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    {% if records %}
+        <div class="plantation-table-wrap"><table class="plantation-table harvest-table"><thead><tr><th>Batch</th><th>Harvest / plot</th><th>Status</th><th>Fresh input</th><th>Dried output</th><th>Yield</th></tr></thead><tbody>
+        {% for record in records %}<tr><td><a href="{% url 'drying:detail' record.pk %}">{{ record.drying_code }}</a></td><td><a href="{% url 'harvest:detail' record.harvest_record_id %}">{{ record.harvest_record.harvest_code }} · {{ record.harvest_record.plot.name }}</a></td><td>{{ record.get_status_display }}</td><td>{{ record.fresh_quantity|floatformat:"-3" }} {{ record.fresh_quantity_unit }}</td><td>{% if record.status == "completed" %}{{ record.dried_quantity|floatformat:"-3" }} {{ record.dried_quantity_unit }}{% else %}—{% endif %}</td><td>{% if record.yield_percentage != None %}{{ record.yield_percentage }}%{% else %}—{% endif %}</td></tr>{% endfor %}
+        </tbody></table></div>
+    {% else %}<div class="plantation-empty-inline"><i class="bi bi-wind" aria-hidden="true"></i><span>No drying batches are recorded yet.</span></div>{% endif %}
+</section>
+
+{{ monthly_chart|json_script:"drying-monthly-data" }}
+{{ daily_chart|json_script:"drying-daily-data" }}
+{{ yield_chart|json_script:"drying-yield-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        function draw(id, dataId, type, colorSet) {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            const data = JSON.parse(document.getElementById(dataId).textContent);
+            new Chart(canvas, {
+                type: type,
+                data: {
+                    labels: data.labels,
+                    datasets: data.datasets.map(function (dataset, index) {
+                        return {
+                            label: dataset.label,
+                            data: dataset.data,
+                            borderColor: colorSet[index % colorSet.length],
+                            backgroundColor: colorSet[index % colorSet.length] + "B8",
+                            tension: 0.25
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "bottom" } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+        draw("drying-monthly-chart", "drying-monthly-data", "bar", ["#1B4332", "#74A57F"]);
+        draw("drying-daily-chart", "drying-daily-data", "line", ["#C08A32"]);
+        draw("drying-yield-chart", "drying-yield-data", "line", ["#2D6A4F"]);
+    }());
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Workers | CADMO FLOW{% endblock %}
+{% block page_label %}{% if can_manage_workers %}Worker management{% else %}Assigned workers{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading workers-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PEOPLE &amp; OPERATIONS</span>
+        <h1>{% if can_manage_workers %}Worker management{% else %}Assigned workers{% endif %}</h1>
+        <p>{% if can_manage_workers %}Manage worker accounts, employment details and supervisor assignments.{% else %}View workers assigned to your supervisor account.{% endif %}</p>
+    </div>
+    {% if can_manage_workers %}
+        <a class="btn workers-primary-action" href="{% url 'workers:create' %}">
+            <i class="bi bi-person-plus" aria-hidden="true"></i> Add worker
+        </a>
+    {% endif %}
+</section>
+
+<section class="workers-toolbar">
+    <form class="worker-filter-form" method="get">
+        <label class="worker-search-field">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span class="visually-hidden">Search workers</span>
+            <input type="search" name="search" value="{{ filters.search.value|default:'' }}" maxlength="100" placeholder="Search by name, username, phone or worker ID">
+        </label>
+        <label class="worker-status-field">
+            <span class="visually-hidden">Filter by employment status</span>
+            <select name="status" class="form-select">
+                {% for value, label in filters.fields.status.choices %}
+                    <option value="{{ value }}" {% if filters.status.value == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn workers-filter-button" type="submit">Apply filters</button>
+        {% if request.GET %}
+            <a class="workers-reset-link" href="{% url 'workers:list' %}">Reset</a>
+        {% endif %}
+    </form>
+    <span class="worker-result-count">{{ total_workers }} result{{ total_workers|pluralize }}</span>
+</section>
+
+{% if filters.errors %}
+    <div class="alert alert-danger" role="alert">Please correct the search filters and try again.</div>
+{% endif %}
+
+<section class="workers-table-card" aria-label="Workers">
+    {% if page_obj.object_list %}
+        <div class="workers-table-wrap">
+            <table class="workers-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Worker</th>
+                        <th scope="col">Worker ID</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Supervisor</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for worker in page_obj %}
+                        <tr>
+                            <td>
+                                <a class="worker-name-cell" href="{% url 'workers:detail' worker.pk %}">
+                                    <span class="worker-table-avatar">
+                                        {% if worker.profile_photo %}
+                                            <img src="{% url 'workers:photo' worker.pk %}" alt="">
+                                        {% else %}
+                                            {{ worker.user.first_name|default:worker.user.username|slice:":1"|upper }}
+                                        {% endif %}
+                                    </span>
+                                    <span>
+                                        <strong>{{ worker.user.get_full_name|default:worker.user.username }}</strong>
+                                        <small>@{{ worker.user.username }}</small>
+                                    </span>
+                                </a>
+                            </td>
+                            <td><span class="worker-id-label">{{ worker.worker_id }}</span></td>
+                            <td>{{ worker.phone_number }}</td>
+                            <td>
+                                {% if worker.assigned_supervisor %}
+                                    {{ worker.assigned_supervisor.get_full_name|default:worker.assigned_supervisor.username }}
+                                {% else %}
+                                    <span class="muted-value">Unassigned</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ worker.joining_date|date:"j M Y" }}</td>
+                            <td><span class="employment-badge employment-{{ worker.employment_status }}">{{ worker.get_employment_status_display }}</span></td>
+                            <td class="worker-action-cell">
+                                <a class="worker-view-link" href="{% url 'workers:detail' worker.pk %}" aria-label="View {{ worker.user.get_full_name|default:worker.user.username }}">View</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="worker-pagination" aria-label="Worker list pages">
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div>
+                    {% if page_obj.has_previous %}
+                        <a href="?search={{ filters.search.value|urlencode }}&amp;status={{ filters.status.value|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a href="?search={{ filters.search.value|urlencode }}&amp;status={{ filters.status.value|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>
+                    {% endif %}
+                </div>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="workers-empty-state">
+            <span class="workers-empty-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            {% if request.GET.search or request.GET.status %}
+                <h2>No workers match these filters</h2>
+                <p>Try a different search term or employment status.</p>
+                <a class="workers-reset-link" href="{% url 'workers:list' %}">Clear filters</a>
+            {% elif can_manage_workers %}
+                <h2>Your worker directory is ready</h2>
+                <p>Add your first worker to start managing worker profiles and account access.</p>
+                <a class="btn workers-primary-action" href="{% url 'workers:create' %}">Add the first worker</a>
+            {% else %}
+                <h2>No workers are assigned yet</h2>
+                <p>Workers assigned to your supervisor account will appear here.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

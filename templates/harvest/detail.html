@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.harvest_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Harvest details{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> HARVEST RECORD · {{ record.harvest_code }}</span><h1>{{ record.plot.name }}</h1><p>{{ record.harvest_date|date:"j F Y" }} · {{ record.quantity|floatformat:"-3" }} {{ record.get_quantity_unit_display }} ({{ record.quantity_unit }})</p></div>
+    <div class="plantation-heading-actions">
+        {% if can_edit %}<a class="plantation-secondary-action" href="{% url 'harvest:update' record.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit record</a>{% endif %}
+        <a class="plantation-secondary-action" href="{% url 'harvest:list' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Harvest history</a>
+        {% if can_delete %}<a class="task-danger-action" href="{% url 'harvest:delete' record.pk %}"><i class="bi bi-trash" aria-hidden="true"></i> Delete</a>{% endif %}
+    </div>
+</section>
+
+<section class="plantation-panel">
+    <div class="plantation-panel-heading">
+        <div><h2>Machine drying</h2><p>Post-harvest processing of this recorded quantity</p></div>
+        {% if record.drying_record %}
+            <a class="plantation-secondary-action" href="{% url 'drying:detail' record.drying_record.pk %}">Open {{ record.drying_record.drying_code }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        {% elif can_edit and record.quantity_unit != "bag" %}
+            <a class="btn plantation-primary-action" href="{% url 'drying:create' %}?harvest={{ record.pk }}"><i class="bi bi-sun" aria-hidden="true"></i> Start drying batch</a>
+        {% endif %}
+    </div>
+    {% if record.drying_record %}
+        <div class="plantation-detail-list">
+            <div><dt>Batch status</dt><dd>{{ record.drying_record.get_status_display }}</dd></div>
+            <div><dt>Fresh quantity snapshot</dt><dd>{{ record.drying_record.fresh_quantity|floatformat:"-3" }} {{ record.drying_record.fresh_quantity_unit }}</dd></div>
+            {% if record.drying_record.status == "completed" %}
+                <div><dt>Dried output</dt><dd>{{ record.drying_record.dried_quantity|floatformat:"-3" }} {{ record.drying_record.dried_quantity_unit }}</dd></div>
+                <div><dt>Weight loss</dt><dd>{{ record.drying_record.weight_loss_kg|floatformat:"3" }} kg · Yield {{ record.drying_record.yield_percentage }}%</dd></div>
+                <div><dt>Sold</dt><dd>{{ record.drying_record.quantity_sold_grams|floatformat:"0" }} g</dd></div>
+                <div><dt>Available stock</dt><dd>{{ record.drying_record.available_quantity|floatformat:"-3" }} {{ record.drying_record.dried_quantity_unit }}</dd></div>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="plantation-empty-inline"><i class="bi bi-wind" aria-hidden="true"></i><span>No drying batch is linked yet. Starting a batch uses the full harvest quantity and does not change attendance or salaries.</span></div>
+    {% endif %}
+</section>
+
+<section class="task-detail-grid harvest-detail-grid">
+    <article class="plantation-panel">
+        <div class="plantation-panel-heading"><div><h2>Harvest details</h2><p>Recorded production and plot information</p></div></div>
+        <dl class="plantation-detail-list">
+            <div><dt>Harvest ID</dt><dd>{{ record.harvest_code }}</dd></div>
+            <div><dt>Harvest date</dt><dd>{{ record.harvest_date|date:"j F Y" }}</dd></div>
+            <div><dt>Plot</dt><dd><a href="{% url 'plantation:plot_detail' record.plot_id %}">{{ record.plot.plot_code }} · {{ record.plot.name }}</a></dd></div>
+            <div><dt>Quantity</dt><dd>{{ record.quantity|floatformat:"-3" }} {{ record.get_quantity_unit_display }} ({{ record.quantity_unit }})</dd></div>
+            <div><dt>Quality / grade</dt><dd>{{ record.quality_grade }}</dd></div>
+            <div><dt>Responsible supervisor</dt><dd>{% if record.supervisor %}{{ record.supervisor.get_full_name|default:record.supervisor.username }}{% else %}Not assigned{% endif %}</dd></div>
+            <div><dt>Recorded by</dt><dd>{{ record.recorded_by.get_full_name|default:record.recorded_by.username }}</dd></div>
+            <div><dt>Related task</dt><dd>{% if record.related_task %}{% if user.role == "farmer" or record.related_task.assigned_supervisor_id == user.pk %}<a href="{% url 'tasks:detail' record.related_task.pk %}">{{ record.related_task.task_code }} · {{ record.related_task.title }}</a>{% else %}{{ record.related_task.task_code }}{% endif %}{% else %}Not linked{% endif %}</dd></div>
+            <div class="plantation-detail-wide"><dt>Remarks</dt><dd>{{ record.remarks|linebreaksbr|default:"No remarks provided." }}</dd></div>
+        </dl>
+    </article>
+    <article class="plantation-panel">
+        <div class="plantation-panel-heading"><div><h2>Workers involved</h2><p>Workers linked to this harvest record</p></div></div>
+        {% if record.workers.all %}
+            <ul class="plantation-recent-list">{% for worker in record.workers.all %}<li><div><strong>{{ worker.user.get_full_name|default:worker.user.username }}</strong><small>{{ worker.worker_id }}</small></div></li>{% endfor %}</ul>
+        {% else %}
+            <div class="plantation-empty-inline"><i class="bi bi-people" aria-hidden="true"></i><span>No workers were linked to this record.</span></div>
+        {% endif %}
+        <p class="harvest-integrity-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Linking workers here does not create attendance or change salary records.</p>
+    </article>
+</section>
+{% endblock %}

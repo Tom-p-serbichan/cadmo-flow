@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_create %}Record maintenance activity{% else %}Edit activity{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if is_create %}Record maintenance{% else %}Edit maintenance{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION OPERATIONS</span><h1>{% if is_create %}Record maintenance activity{% else %}Edit {{ activity.activity_code }}{% endif %}</h1><p>Log completed maintenance for a plot you are authorized to manage.</p></div>
+    <a class="plantation-secondary-action" href="{% url 'plantation:maintenance_list' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Activity history</a>
+</section>
+
+<section class="plantation-form-card">
+    <p class="plantation-form-intro">The current user is recorded as the person who entered this activity.</p>
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="plantation-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="plantation-form-grid">
+            {% for field in form %}
+                <div class="plantation-form-field{% if field.name == 'description' or field.name == 'remarks' or field.name == 'workers' %} plantation-form-field-wide{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.name == "related_task" %}<small class="plantation-help-text">Only tasks linked to the selected plot and visible to your account are listed.</small>{% endif %}
+                    {% if field.name == "workers" %}<small class="plantation-help-text">Worker selection is limited to active workers in your authorized scope.</small>{% endif %}
+                    {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-form-footer"><span>Future activity dates are not accepted.</span><button class="btn plantation-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {% if is_create %}Save activity{% else %}Save changes{% endif %}</button></div>
+    </form>
+</section>
+{% endblock %}

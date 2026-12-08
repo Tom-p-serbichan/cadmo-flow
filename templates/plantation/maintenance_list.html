@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Plantation maintenance | CADMO FLOW{% endblock %}
+{% block page_label %}Maintenance activities{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION OPERATIONS</span><h1>Maintenance activities</h1><p>Review plot-wise work history and record completed plantation maintenance.</p></div>
+    <div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'plantation:overview' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>{% if can_add_activity %}<a class="btn plantation-primary-action" href="{% url 'plantation:maintenance_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record activity</a>{% endif %}</div>
+</section>
+
+<section class="plantation-table-card">
+    <form method="get" class="plantation-filter-form">
+        <div class="plantation-filter-field"><label for="{{ filters.plot.id_for_label }}">Plot</label>{{ filters.plot }}</div>
+        <div class="plantation-filter-field"><label for="{{ filters.activity_type.id_for_label }}">Activity type</label>{{ filters.activity_type }}</div>
+        <div class="plantation-filter-field"><label for="{{ filters.date_from.id_for_label }}">From date</label>{{ filters.date_from }}</div>
+        <div class="plantation-filter-field"><label for="{{ filters.date_to.id_for_label }}">To date</label>{{ filters.date_to }}</div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Filter</button><a href="{% url 'plantation:maintenance_list' %}">Reset</a></div>
+    </form>
+    {% if filters.errors %}<p class="plantation-form-error" role="alert">Review the selected plot and date range.</p>{% endif %}
+    {% if page_obj.object_list %}
+        <div class="plantation-table-wrap"><table class="plantation-table">
+            <thead><tr><th>Activity ID</th><th>Plot</th><th>Type</th><th>Date</th><th>Description</th><th>Workers</th><th>Related task</th><th>Cost</th><th>Recorded by</th>{% if can_edit_activity %}<th>Actions</th>{% endif %}</tr></thead>
+            <tbody>{% for activity in page_obj %}
+                <tr>
+                    <td>{{ activity.activity_code }}</td>
+                    <td><a href="{% url 'plantation:plot_detail' activity.plot.pk %}">{{ activity.plot.name }}</a></td>
+                    <td>{{ activity.get_activity_type_display }}</td>
+                    <td>{{ activity.activity_date|date:"j M Y" }}</td>
+                    <td>{{ activity.description|truncatewords:12 }}</td>
+                    <td>{{ activity.workers.count }}</td>
+                    <td>{% if activity.related_task %}{% if user.role == "farmer" or activity.related_task.assigned_supervisor_id == user.pk %}<a href="{% url 'tasks:detail' activity.related_task.pk %}">{{ activity.related_task.task_code }}</a>{% else %}{{ activity.related_task.task_code }}{% endif %}{% else %}—{% endif %}</td>
+                    <td>{% if activity.cost != None %}₹{{ activity.cost|floatformat:2 }}{% else %}—{% endif %}</td>
+                    <td>{{ activity.recorded_by.get_full_name|default:activity.recorded_by.username }}</td>
+                    {% if can_edit_activity %}<td><a class="plantation-view-link" href="{% url 'plantation:maintenance_update' activity.pk %}">Edit</a></td>{% endif %}
+                </tr>
+            {% endfor %}</tbody>
+        </table></div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="plantation-pagination" aria-label="Maintenance activity pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>
+        {% endif %}
+    {% else %}
+        <div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-tools" aria-hidden="true"></i></span><h2>No maintenance activities found</h2><p>Change the filters or record completed maintenance to build plot-wise history.</p>{% if can_add_activity %}<a class="btn plantation-primary-action" href="{% url 'plantation:maintenance_create' %}">Record activity</a>{% endif %}</div>
+    {% endif %}
+</section>
+{% endblock %}

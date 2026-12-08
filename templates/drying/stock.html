@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Dried stock | CADMO FLOW{% endblock %}
+{% block page_label %}Dried stock{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> INVENTORY</span><h1>Available dried stock</h1><p>Completed batch quantities less all recorded sales, including unpaid and partially paid sales. As of {{ as_of|date:"j F Y" }}.</p></div><div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'drying:dashboard' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Drying overview</a>{% if user.role == "farmer" %}<a class="btn plantation-primary-action" href="{% url 'finance:sales' %}">Sales history</a>{% endif %}</div></section>
+<section class="plantation-table-card">
+    {% if records %}
+    <div class="plantation-table-wrap"><table class="plantation-table harvest-table"><thead><tr><th>Batch</th><th>Completed</th><th>Plot / harvest</th><th>Dried output</th><th>Sold</th><th>Available</th><th>Stock status</th></tr></thead><tbody>
+    {% for record in records %}<tr><td><a href="{% url 'drying:detail' record.pk %}">{{ record.drying_code }}</a></td><td>{{ record.completed_at|date:"j M Y" }}</td><td>{{ record.harvest_record.plot.name }} · {{ record.harvest_record.harvest_code }}</td><td>{{ record.dried_quantity|floatformat:"-3" }} {{ record.dried_quantity_unit }}</td><td>{{ record.quantity_sold_grams|floatformat:"0" }} g</td><td>{{ record.available_quantity|floatformat:"-3" }} {{ record.dried_quantity_unit }}</td><td>{{ record.stock_status.label }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><h2>No dried stock yet</h2><p>Stock appears after a drying batch is completed and its final weight is saved.</p></div>{% endif %}
+</section>
+{% endblock %}

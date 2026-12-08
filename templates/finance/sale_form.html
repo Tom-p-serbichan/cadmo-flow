@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_create %}Record dried-cardamom sale{% else %}Edit sale{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if is_create %}Record sale{% else %}Edit sale{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> SALES LEDGER</span><h1>{% if is_create %}Record dried-cardamom sale{% else %}Edit sale {{ sale.sale_code }}{% endif %}</h1><p>Sale quantity is reserved from a completed batch; unpaid and partially paid sales also reduce available stock.</p></div><a class="plantation-secondary-action" href="{% url 'finance:sales' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Sales ledger</a></section>
+<section class="plantation-form-card"><p class="plantation-form-intro">Total sale value is quantity converted to kilograms multiplied by price per kilogram. Stock is rechecked in a database transaction before saving.</p>
+    <form method="post">{% csrf_token %}{% if form.non_field_errors %}<div class="plantation-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="plantation-form-grid">{% for field in form %}<div class="plantation-form-field{% if field.name == 'reference' or field.name == 'remarks' %} plantation-form-field-wide{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>{{ field }}{% if field.name == "drying_record" %}<small class="plantation-help-text" id="sale-stock-preview">Select a completed batch to view its harvest, plot and available dried stock.</small>{% endif %}{% if field.name == "quantity_sold" %}<small class="plantation-help-text">Units may be grams or kilograms. They are converted to grams for stock validation.</small>{% endif %}{% if field.name == "amount_received" %}<small class="plantation-help-text">Leave at zero for an unpaid sale; it cannot exceed the calculated sale total.</small>{% endif %}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div>
+        <div class="plantation-detail-list finance-sale-preview" aria-live="polite"><div><dt>Total Sale Amount</dt><dd id="sale-total-preview">₹0.00</dd></div><div><dt>Outstanding Amount</dt><dd id="sale-balance-preview">₹0.00</dd></div></div>
+        <div class="plantation-form-footer"><span>Only completed drying output is saleable.</span><button class="btn salary-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {% if is_create %}Save sale{% else %}Save changes{% endif %}</button></div>
+    </form>
+</section>
+{{ drying_details|json_script:"sale-drying-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const batch = document.getElementById("id_drying_record");
+        const quantity = document.getElementById("id_quantity_sold");
+        const unit = document.getElementById("id_quantity_unit");
+        const price = document.getElementById("id_price_per_kg");
+        const received = document.getElementById("id_amount_received");
+        const stockLabel = document.getElementById("sale-stock-preview");
+        const totalTarget = document.getElementById("sale-total-preview");
+        const balanceTarget = document.getElementById("sale-balance-preview");
+        const dataNode = document.getElementById("sale-drying-data");
+        if (!dataNode) return;
+        const drying = JSON.parse(dataNode.textContent);
+        function refresh() {
+            const batchInfo = batch && drying[batch.value];
+            if (stockLabel) {
+                stockLabel.textContent = batchInfo
+                    ? batchInfo.drying_code + " · " + batchInfo.harvest_code
+                        + " · " + batchInfo.plot + " · Available: "
+                        + batchInfo.available_quantity + " " + batchInfo.available_unit
+                    : "Select a completed batch to view its harvest, plot and available dried stock.";
+            }
+            const enteredQuantity = Number(quantity && quantity.value) || 0;
+            const enteredPrice = Number(price && price.value) || 0;
+            const enteredReceived = Number(received && received.value) || 0;
+            const quantityKg = unit && unit.value === "g"
+                ? enteredQuantity / 1000
+                : enteredQuantity;
+            const total = Math.round(quantityKg * enteredPrice * 100) / 100;
+            const balance = Math.round((total - enteredReceived) * 100) / 100;
+            if (totalTarget) totalTarget.textContent = "₹" + total.toFixed(2);
+            if (balanceTarget) balanceTarget.textContent = "₹" + balance.toFixed(2);
+        }
+        [batch, quantity, unit, price, received].forEach(function (field) {
+            if (field) field.addEventListener("input", refresh);
+            if (field) field.addEventListener("change", refresh);
+        });
+        refresh();
+    }());
+</script>
+{% endblock %}

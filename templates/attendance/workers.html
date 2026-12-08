@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Worker attendance history | CADMO FLOW{% endblock %}
+{% block page_label %}Worker attendance{% endblock %}
+
+{% block content %}
+<section class="page-heading attendance-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> ATTENDANCE RECORDS</span>
+        <h1>Worker-wise history</h1>
+        <p>Choose a worker to review their attendance records.</p>
+    </div>
+    <a class="attendance-secondary-action" href="{% url 'attendance:history' %}">
+        <i class="bi bi-clock-history" aria-hidden="true"></i> All records
+    </a>
+</section>
+
+<section class="attendance-worker-directory">
+    {% for worker in workers %}
+        <a class="attendance-worker-card" href="{% url 'attendance:worker_history' worker.pk %}">
+            <span class="attendance-worker-avatar">{{ worker.user.first_name|default:worker.user.username|slice:":1"|upper }}</span>
+            <span class="attendance-worker-card-copy">
+                <strong>{{ worker.user.get_full_name|default:worker.user.username }}</strong>
+                <small>{{ worker.worker_id }} · {{ worker.get_employment_status_display }}</small>
+            </span>
+            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+        </a>
+    {% empty %}
+        <div class="attendance-empty-state">
+            <span class="attendance-empty-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <h2>No workers available</h2>
+            <p>Workers in your attendance scope will appear here.</p>
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}

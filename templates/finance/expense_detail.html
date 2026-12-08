@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}{{ expense.expense_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Expense details{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> EXPENSE · {{ expense.expense_code }}</span><h1>{{ expense.title }}</h1><p>{{ expense.get_category_display }} · {{ expense.expense_date|date:"j F Y" }} · {{ expense.payment_status_label }}</p></div><div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'finance:expenses' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Expenses</a><a class="plantation-secondary-action" href="{% url 'finance:expense_update' expense.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><a class="task-danger-action" href="{% url 'finance:expense_delete' expense.pk %}"><i class="bi bi-trash" aria-hidden="true"></i> Delete</a></div></section>
+<section class="task-detail-grid harvest-detail-grid">
+    <article class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Expense details</h2><p>Recorded plantation expense and outstanding amount</p></div></div><dl class="plantation-detail-list">
+        <div><dt>Expense ID</dt><dd>{{ expense.expense_code }}</dd></div><div><dt>Date</dt><dd>{{ expense.expense_date|date:"j F Y" }}</dd></div><div><dt>Category</dt><dd>{{ expense.get_category_display }}</dd></div><div><dt>Title</dt><dd>{{ expense.title }}</dd></div><div><dt>Supplier</dt><dd>{{ expense.vendor_name|default:"Not provided" }}</dd></div><div><dt>Related plot</dt><dd>{% if expense.plot %}<a href="{% url 'plantation:plot_detail' expense.plot_id %}">{{ expense.plot.plot_code }} · {{ expense.plot.name }}</a>{% else %}Not linked{% endif %}</dd></div><div><dt>Total amount</dt><dd>₹{{ expense.amount|floatformat:2 }}</dd></div><div><dt>Amount paid</dt><dd>₹{{ expense.amount_paid|floatformat:2 }}</dd></div><div><dt>Outstanding</dt><dd>₹{{ expense.outstanding_amount|floatformat:2 }}</dd></div><div><dt>Status</dt><dd>{{ expense.payment_status_label }}</dd></div><div><dt>Payment method</dt><dd>{{ expense.get_payment_method_display }}</dd></div><div><dt>Recorded by</dt><dd>{{ expense.created_by.get_full_name|default:expense.created_by.username }}</dd></div>
+        {% if expense.receipt %}<div><dt>Receipt</dt><dd><a href="{% url 'finance:expense_receipt' expense.pk %}">Download receipt</a></dd></div>{% endif %}
+        <div class="plantation-detail-wide"><dt>Description</dt><dd>{{ expense.description|linebreaksbr|default:"No description." }}</dd></div><div class="plantation-detail-wide"><dt>Remarks</dt><dd>{{ expense.remarks|linebreaksbr|default:"No remarks provided." }}</dd></div>
+    </dl></article>
+    <article class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Payment summary</h2><p>Unpaid amount is not counted as cash outflow.</p></div></div><dl class="plantation-detail-list"><div><dt>Expense obligation</dt><dd>₹{{ expense.amount|floatformat:2 }}</dd></div><div><dt>Cash paid</dt><dd>₹{{ expense.amount_paid|floatformat:2 }}</dd></div><div><dt>Still outstanding</dt><dd>₹{{ expense.outstanding_amount|floatformat:2 }}</dd></div></dl></article>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Record salary payment | CADMO FLOW{% endblock %}
+{% block page_label %}Record payment{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> SALARY PAYMENT</span>
+        <h1>Record a payment</h1>
+        <p>{{ statement.worker.user.get_full_name|default:statement.worker.user.username }} <span>·</span> {{ statement.salary_month|date:"F Y" }}</p>
+    </div>
+    <a class="salary-secondary-action" href="{% url 'finance:salary_statement' statement.pk %}">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to statement
+    </a>
+</section>
+
+<section class="salary-payment-layout">
+    <aside class="salary-payment-balance-card">
+        <span class="salary-payment-balance-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+        <span>Outstanding balance</span>
+        <strong>₹{{ statement.remaining_balance|floatformat:2 }}</strong>
+        <small>Payments above this amount are rejected.</small>
+        <div><span>Final payable</span><b>₹{{ statement.payable_amount|floatformat:2 }}</b></div>
+        <div><span>Already paid</span><b>₹{{ statement.amount_paid|floatformat:2 }}</b></div>
+    </aside>
+    <section class="salary-payment-form-card">
+        <div class="salary-detail-heading"><i class="bi bi-cash-coin" aria-hidden="true"></i><div><h2>Payment details</h2><p>Payments are recorded explicitly and may be partial.</p></div></div>
+        <form method="post" class="salary-payment-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="salary-inline-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+                <div class="salary-form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<span class="salary-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+            <div class="salary-payment-form-actions">
+                <a class="salary-secondary-action" href="{% url 'finance:salary_statement' statement.pk %}">Cancel</a>
+                <button class="btn salary-primary-action" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Save payment</button>
+            </div>
+        </form>
+    </section>
+</section>
+{% endblock %}

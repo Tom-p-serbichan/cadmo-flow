@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Fertilizer applications | CADMO FLOW{% endblock %}
+{% block page_label %}Fertilizer records{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION INPUTS</span><h1>Fertilizer applications</h1><p>Review actual applications entered for accessible plots. No dosage is recommended or calculated.</p></div>
+    <div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'plantation:overview' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>{% if can_add_fertilizer %}<a class="btn plantation-primary-action" href="{% url 'plantation:fertilizer_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record application</a>{% endif %}</div>
+</section>
+
+<section class="plantation-usage-grid" aria-label="Fertilizer usage">
+    <article class="plantation-summary-card"><span class="plantation-summary-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span><span class="plantation-summary-label">Applications found</span><strong>{{ page_obj.paginator.count }}</strong><small>Based on current filters</small></article>
+    {% for usage in usage_by_unit %}
+        <article class="plantation-summary-card"><span class="plantation-summary-icon plantation-icon-area"><i class="bi bi-droplet-half" aria-hidden="true"></i></span><span class="plantation-summary-label">Total · {{ usage.quantity_unit }}</span><strong>{{ usage.total_quantity|floatformat:"-3" }}</strong><small>{{ usage.quantity_unit }} recorded</small></article>
+    {% empty %}
+        <article class="plantation-summary-card"><span class="plantation-summary-icon plantation-icon-area"><i class="bi bi-droplet-half" aria-hidden="true"></i></span><span class="plantation-summary-label">Total usage</span><strong>—</strong><small>No applications recorded</small></article>
+    {% endfor %}
+</section>
+
+<section class="plantation-table-card">
+    <form method="get" class="plantation-filter-form">
+        <div class="plantation-filter-field"><label for="{{ filters.plot.id_for_label }}">Plot</label>{{ filters.plot }}</div>
+        <div class="plantation-filter-field"><label for="{{ filters.date_from.id_for_label }}">From date</label>{{ filters.date_from }}</div>
+        <div class="plantation-filter-field"><label for="{{ filters.date_to.id_for_label }}">To date</label>{{ filters.date_to }}</div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Filter</button><a href="{% url 'plantation:fertilizer_list' %}">Reset</a></div>
+    </form>
+    {% if filters.errors %}<p class="plantation-form-error" role="alert">Review the selected plot and date range.</p>{% endif %}
+    {% if page_obj.object_list %}
+        <div class="plantation-table-wrap"><table class="plantation-table">
+            <thead><tr><th>Record ID</th><th>Plot</th><th>Fertilizer</th><th>Category</th><th>Quantity</th><th>Date</th><th>Method</th><th>Applied by</th><th>Cost</th>{% if can_edit_fertilizer %}<th>Actions</th>{% endif %}</tr></thead>
+            <tbody>{% for application in page_obj %}
+                <tr>
+                    <td>{{ application.application_code }}</td>
+                    <td><a href="{% url 'plantation:plot_detail' application.plot.pk %}">{{ application.plot.name }}</a></td>
+                    <td>{{ application.fertilizer_name }}</td>
+                    <td>{{ application.get_category_display }}</td>
+                    <td>{{ application.quantity|floatformat:"-3" }} {{ application.get_quantity_unit_display }}</td>
+                    <td>{{ application.application_date|date:"j M Y" }}</td>
+                    <td>{{ application.get_application_method_display }}</td>
+                    <td>{{ application.applied_by.get_full_name|default:application.applied_by.username }}</td>
+                    <td>{% if application.cost != None %}₹{{ application.cost|floatformat:2 }}{% else %}—{% endif %}</td>
+                    {% if can_edit_fertilizer %}<td><a class="plantation-view-link" href="{% url 'plantation:fertilizer_update' application.pk %}">Edit</a></td>{% endif %}
+                </tr>
+            {% endfor %}</tbody>
+        </table></div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="plantation-pagination" aria-label="Fertilizer pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>
+        {% endif %}
+    {% else %}
+        <div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-droplet-half" aria-hidden="true"></i></span><h2>No fertilizer records found</h2><p>Change the filters or record an actual application to build this history.</p>{% if can_add_fertilizer %}<a class="btn plantation-primary-action" href="{% url 'plantation:fertilizer_create' %}">Record application</a>{% endif %}</div>
+    {% endif %}
+</section>
+{% endblock %}

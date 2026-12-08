@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Supervisor dashboard | CADMO FLOW{% endblock %}
+{% block page_label %}Supervisor overview{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> SUPERVISOR WORKSPACE</span>
+        <h1>Welcome, {{ user.first_name|default:user.username }}.</h1>
+        <p>Your workspace is ready for the day-to-day coordination of plantation operations.</p>
+    </div>
+    <div class="date-pill"><i class="bi bi-calendar3" aria-hidden="true"></i> {% now "l, j F Y" %}</div>
+</section>
+
+<section class="role-welcome supervisor-welcome">
+    <span class="role-welcome-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span>
+    <div>
+        <span class="panel-kicker">OPERATIONS COORDINATION</span>
+        <h2>A clear view of the work ahead.</h2>
+        <p>Your assigned workers, attendance and work tasks are available in this workspace. Update task progress and completion for assignments under your supervision. Farmer-only settings and financial administration are not available to this account.</p>
+    </div>
+</section>
+
+<section class="task-summary-grid" aria-label="Assigned work summary">
+    <article class="task-summary-card"><span class="task-summary-icon"><i class="bi bi-list-task" aria-hidden="true"></i></span><span class="task-summary-label">Assigned tasks</span><strong>{{ task_summary.total }}</strong><small>Within your supervision</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span class="task-summary-label">Pending</span><strong>{{ task_summary.pending }}</strong><small>Awaiting work</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-progress"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><span class="task-summary-label">In progress</span><strong>{{ task_summary.in_progress }}</strong><small>Currently underway</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-completed"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><span class="task-summary-label">Completed</span><strong>{{ task_summary.completed }}</strong><small>Verified tasks</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-overdue"><i class="bi bi-calendar-x" aria-hidden="true"></i></span><span class="task-summary-label">Overdue</span><strong>{{ task_summary.overdue }}</strong><small>Open past deadline</small></article>
+</section>
+
+<section class="task-panel task-dashboard-list-panel">
+    <div class="task-panel-heading"><div><h2>Tasks to review</h2><p>Tasks assigned to your supervisor account</p></div><a href="{% url 'tasks:dashboard' %}">Work management <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    {% if assigned_tasks %}
+        <ul class="task-compact-list">
+            {% for task in assigned_tasks %}<li><a href="{% url 'tasks:detail' task.pk %}"><strong>{{ task.title }}</strong><small>{{ task.task_code }} · Due {{ task.deadline|date:"j M Y" }} · {{ task.assignments.count }} worker{{ task.assignments.count|pluralize }}</small></a><span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span></li>{% endfor %}
+        </ul>
+    {% else %}
+        <p class="task-panel-empty">No tasks are assigned to your supervisor account yet.</p>
+    {% endif %}
+</section>
+{% endblock %}

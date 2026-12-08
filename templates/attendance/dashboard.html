@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance | CADMO FLOW{% endblock %}
+{% block page_label %}Attendance{% endblock %}
+
+{% block content %}
+<section class="page-heading attendance-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PEOPLE &amp; OPERATIONS</span>
+        <h1>Attendance overview</h1>
+        <p>Daily attendance for your {% if user.role == "supervisor" %}assigned {% endif %}plantation workforce.</p>
+    </div>
+    <span class="date-pill"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ today|date:"l, j F Y" }}</span>
+</section>
+
+<section class="attendance-summary-grid" aria-label="Today's attendance summary">
+    <article class="attendance-summary-card">
+        <span class="attendance-summary-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+        <span class="attendance-summary-label">Active workers</span>
+        <strong>{{ total_active_workers }}</strong>
+        <small>In your attendance scope</small>
+    </article>
+    <article class="attendance-summary-card">
+        <span class="attendance-summary-icon summary-present"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+        <span class="attendance-summary-label">Present today</span>
+        <strong>{{ present_today }}</strong>
+        <small>Marked present</small>
+    </article>
+    <article class="attendance-summary-card">
+        <span class="attendance-summary-icon summary-absent"><i class="bi bi-person-x" aria-hidden="true"></i></span>
+        <span class="attendance-summary-label">Absent today</span>
+        <strong>{{ absent_today }}</strong>
+        <small>Marked absent</small>
+    </article>
+    <article class="attendance-summary-card">
+        <span class="attendance-summary-icon summary-half"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+        <span class="attendance-summary-label">Half day today</span>
+        <strong>{{ half_day_today }}</strong>
+        <small>Marked half day</small>
+    </article>
+</section>
+
+<section class="attendance-actions-row">
+    <div>
+        <span class="eyebrow">ATTENDANCE RECORDS</span>
+        <h2>Keep daily records up to date</h2>
+        <p>Present counts as one working day, half day as half a day, and absent as zero days.</p>
+    </div>
+    <div class="attendance-action-links">
+        <a class="attendance-secondary-action" href="{% url 'attendance:history' %}">
+            <i class="bi bi-clock-history" aria-hidden="true"></i> Attendance history
+        </a>
+        <a class="attendance-secondary-action" href="{% url 'attendance:workers' %}">
+            <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Worker history
+        </a>
+        {% if user.role == "farmer" %}
+            <a class="attendance-secondary-action" href="{% url 'attendance:monthly_report' %}">
+                <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i> Monthly report
+            </a>
+        {% endif %}
+        <a class="btn attendance-primary-action" href="{% url 'attendance:mark' %}">
+            <i class="bi bi-calendar2-plus" aria-hidden="true"></i> Mark attendance
+        </a>
+    </div>
+</section>
+
+<section class="attendance-table-card">
+    <div class="attendance-table-heading">
+        <div><h2>Recent attendance</h2><p>Latest records visible to your account.</p></div>
+        <a href="{% url 'attendance:history' %}">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {% if recent_records %}
+        <div class="attendance-table-wrap">
+            <table class="attendance-table">
+                <thead><tr><th>Date</th><th>Worker</th><th>Status</th><th>Marked by</th></tr></thead>
+                <tbody>
+                    {% for record in recent_records %}
+                        <tr>
+                            <td>{{ record.attendance_date|date:"j M Y" }}</td>
+                            <td><a href="{% url 'attendance:worker_history' record.worker_id %}">{{ record.worker.user.get_full_name|default:record.worker.user.username }}</a></td>
+                            <td><span class="attendance-status status-{{ record.status }}">{{ record.get_status_display }}</span></td>
+                            <td>{{ record.created_by.get_full_name|default:record.created_by.username }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="attendance-empty-inline">
+            <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+            <span>No attendance records have been marked yet.</span>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

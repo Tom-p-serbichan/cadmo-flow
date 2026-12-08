@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Harvest history | CADMO FLOW{% endblock %}
+{% block page_label %}Harvest history{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> PRODUCTION RECORDS</span><h1>Harvest history</h1><p>Search and filter actual harvest records within your access scope.</p></div>
+    <div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'harvest:dashboard' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Reports</a><a class="btn plantation-primary-action" href="{% url 'harvest:create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record harvest</a></div>
+</section>
+
+<section class="plantation-table-card">
+    <form method="get" class="harvest-filter-form">
+        <div class="harvest-list-filter-grid">
+            {% for field in filters %}
+                <div class="plantation-filter-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Apply filters</button><a href="{% url 'harvest:list' %}">Reset</a></div>
+    </form>
+
+    {% if page_obj.object_list %}
+        <div class="plantation-table-wrap"><table class="plantation-table harvest-table">
+            <thead><tr><th>Harvest ID</th><th>Date</th><th>Plot</th><th>Quantity</th><th>Quality / grade</th><th>Recorded by</th><th>Actions</th></tr></thead>
+            <tbody>{% for record in page_obj %}
+                <tr>
+                    <td><a href="{% url 'harvest:detail' record.pk %}">{{ record.harvest_code }}</a></td>
+                    <td>{{ record.harvest_date|date:"j M Y" }}</td>
+                    <td><a href="{% url 'plantation:plot_detail' record.plot_id %}">{{ record.plot.plot_code }} · {{ record.plot.name }}</a></td>
+                    <td>{{ record.quantity|floatformat:"-3" }} {{ record.quantity_unit }}</td>
+                    <td>{{ record.quality_grade }}</td>
+                    <td>{{ record.recorded_by.get_full_name|default:record.recorded_by.username }}</td>
+                    <td class="harvest-row-actions">
+                        <a href="{% url 'harvest:detail' record.pk %}">View</a>
+                        {% if record.can_edit_harvest %}<a href="{% url 'harvest:update' record.pk %}">Edit</a>{% endif %}
+                        {% if can_delete %}<a href="{% url 'harvest:delete' record.pk %}">Delete</a>{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}</tbody>
+        </table></div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="plantation-pagination" aria-label="Harvest record pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>
+        {% endif %}
+    {% else %}
+        <div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-basket" aria-hidden="true"></i></span><h2>No harvest records found</h2><p>Adjust your filters or add a harvest record to start tracking production.</p><a class="btn plantation-primary-action" href="{% url 'harvest:create' %}">Record harvest</a></div>
+    {% endif %}
+</section>
+{% endblock %}

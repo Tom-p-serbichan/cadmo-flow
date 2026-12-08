@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Delete attendance | CADMO FLOW{% endblock %}
+{% block page_label %}Delete attendance{% endblock %}
+
+{% block content %}
+<section class="attendance-delete-confirm">
+    <span class="attendance-delete-icon"><i class="bi bi-trash3" aria-hidden="true"></i></span>
+    <span class="eyebrow">CONFIRM DELETION</span>
+    <h1>Delete this attendance record?</h1>
+    <p>
+        This will permanently remove the {{ attendance.get_status_display|lower }} record for
+        <strong>{{ attendance.worker.user.get_full_name|default:attendance.worker.user.username }}</strong>
+        on {{ attendance.attendance_date|date:"j F Y" }}.
+    </p>
+    <div class="attendance-delete-actions">
+        <a class="attendance-secondary-action" href="{% url 'attendance:history' %}">Cancel</a>
+        <form method="post">
+            {% csrf_token %}
+            <button class="attendance-danger-action" type="submit"><i class="bi bi-trash3" aria-hidden="true"></i> Delete record</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

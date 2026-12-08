@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_create %}Add plot{% else %}Edit {{ plot.plot_code }}{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if is_create %}Add plot{% else %}Edit plot{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION RECORDS</span>
+        <h1>{% if is_create %}Add a plantation plot{% else %}Edit {{ plot.name }}{% endif %}</h1>
+        <p>Record the plot's area, soil, cardamom variety and planting details.</p>
+    </div>
+    <a class="plantation-secondary-action" href="{% if is_create %}{% url 'plantation:plot_list' %}{% else %}{% url 'plantation:plot_detail' plot.pk %}{% endif %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</a>
+</section>
+
+<section class="plantation-form-card">
+    {% if is_create %}
+        <p class="plantation-form-intro">The Plot ID will be generated after the record is saved.</p>
+    {% else %}
+        <p class="plantation-form-intro">Plot ID: <strong>{{ plot.plot_code }}</strong></p>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="plantation-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="plantation-form-grid">
+            {% for field in form %}
+                <div class="plantation-form-field{% if field.name == 'description' or field.name == 'notes' %} plantation-form-field-wide{% endif %}{% if field.name == 'is_active' %} plantation-checkbox-field{% endif %}">
+                    {% if field.name == "is_active" %}
+                        <label class="plantation-checkbox-label" for="{{ field.id_for_label }}">{{ field }}<span>Plot is active and available for new task assignments</span></label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.name == "planting_date" or field.name == "planting_year" %}<small class="plantation-help-text">Enter a planting date or planting year; if both are provided, they must match.</small>{% endif %}
+                    {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-form-footer"><span>Plot area must be greater than zero.</span><button class="btn plantation-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {% if is_create %}Save plot{% else %}Save changes{% endif %}</button></div>
+    </form>
+</section>
+{% endblock %}

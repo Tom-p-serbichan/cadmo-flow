@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Work management | CADMO FLOW{% endblock %}
+{% block page_label %}Work management{% endblock %}
+
+{% block content %}
+<section class="page-heading task-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> DAILY OPERATIONS</span>
+        <h1>{% if user.role == "worker" %}My assigned work{% else %}Work management{% endif %}</h1>
+        <p>{% if user.role == "farmer" %}Create assignments and monitor plantation work across your workforce.{% elif user.role == "supervisor" %}Coordinate tasks assigned to you and update their progress.{% else %}Review your assignments, instructions and deadlines.{% endif %}</p>
+    </div>
+    {% if can_create_task %}
+        <a class="btn task-primary-action" href="{% url 'tasks:create' %}">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Create assignment
+        </a>
+    {% endif %}
+</section>
+
+<section class="task-summary-grid" aria-label="Task summary">
+    <article class="task-summary-card">
+        <span class="task-summary-icon"><i class="bi bi-list-task" aria-hidden="true"></i></span>
+        <span class="task-summary-label">Total tasks</span>
+        <strong>{{ task_summary.total }}</strong>
+        <small>Within your task access</small>
+    </article>
+    <article class="task-summary-card">
+        <span class="task-summary-icon task-icon-pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+        <span class="task-summary-label">Pending</span>
+        <strong>{{ task_summary.pending }}</strong>
+        <small>Awaiting work</small>
+    </article>
+    <article class="task-summary-card">
+        <span class="task-summary-icon task-icon-progress"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+        <span class="task-summary-label">In progress</span>
+        <strong>{{ task_summary.in_progress }}</strong>
+        <small>Currently underway</small>
+    </article>
+    <article class="task-summary-card">
+        <span class="task-summary-icon task-icon-completed"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+        <span class="task-summary-label">Completed</span>
+        <strong>{{ task_summary.completed }}</strong>
+        <small>Verified work</small>
+    </article>
+    <article class="task-summary-card">
+        <span class="task-summary-icon task-icon-overdue"><i class="bi bi-calendar-x" aria-hidden="true"></i></span>
+        <span class="task-summary-label">Overdue</span>
+        <strong>{{ task_summary.overdue }}</strong>
+        <small>Open tasks past deadline</small>
+    </article>
+</section>
+
+<section class="task-schedule-grid">
+    <article class="task-panel">
+        <div class="task-panel-heading">
+            <div><h2>Today's assignments</h2><p>{{ task_today|date:"j F Y" }}</p></div>
+        </div>
+        {% if today_assignments %}
+            <ul class="task-compact-list">
+                {% for task in today_assignments %}
+                    <li>
+                        <a href="{% url 'tasks:detail' task.pk %}">
+                            <strong>{{ task.title }}</strong>
+                            <small>{{ task.task_code }} · {{ task.get_activity_type_display }}</small>
+                        </a>
+                        <span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="task-panel-empty">No tasks are scheduled to start today.</p>
+        {% endif %}
+    </article>
+    <article class="task-panel">
+        <div class="task-panel-heading">
+            <div><h2>Upcoming deadlines</h2><p>Due in the next seven days</p></div>
+        </div>
+        {% if upcoming_deadlines %}
+            <ul class="task-compact-list">
+                {% for task in upcoming_deadlines %}
+                    <li>
+                        <a href="{% url 'tasks:detail' task.pk %}">
+                            <strong>{{ task.title }}</strong>
+                            <small>{{ task.task_code }} · Due {{ task.deadline|date:"j M" }}</small>
+                        </a>
+                        <span class="task-priority task-priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="task-panel-empty">No open tasks have deadlines in the next seven days.</p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="task-table-card">
+    <div class="task-table-heading">
+        <div><h2>{% if user.role == "worker" %}My tasks{% else %}Task assignments{% endif %}</h2><p>{{ page_obj.paginator.count }} task{{ page_obj.paginator.count|pluralize }} found</p></div>
+    </div>
+    <form method="get" class="task-filter-form">
+        <div class="task-filter-field task-filter-search">
+            <label for="{{ filters.search.id_for_label }}">Search</label>
+            {{ filters.search }}
+        </div>
+        <div class="task-filter-field">
+            <label for="{{ filters.status.id_for_label }}">Status</label>
+            {{ filters.status }}
+        </div>
+        <div class="task-filter-field">
+            <label for="{{ filters.activity_type.id_for_label }}">Activity</label>
+            {{ filters.activity_type }}
+        </div>
+        <div class="task-filter-field">
+            <label for="{{ filters.priority.id_for_label }}">Priority</label>
+            {{ filters.priority }}
+        </div>
+        <div class="task-filter-actions">
+            <button class="btn task-primary-action" type="submit">Filter</button>
+            <a href="{% url 'tasks:dashboard' %}">Reset</a>
+        </div>
+    </form>
+
+    {% if filters.errors %}
+        <p class="task-inline-error" role="alert">Some filter values are invalid. Review the search and selection fields.</p>
+    {% endif %}
+    {% if page_obj.object_list %}
+        <div class="task-table-wrap">
+            <table class="task-table">
+                <thead>
+                    <tr><th>Task</th><th>Activity</th><th>Plot</th>{% if user.role != "worker" %}<th>Workers</th>{% endif %}<th>Deadline</th><th>Priority</th><th>Status</th><th><span class="visually-hidden">View</span></th></tr>
+                </thead>
+                <tbody>
+                    {% for task in page_obj %}
+                        <tr>
+                            <td><a class="task-name-cell" href="{% url 'tasks:detail' task.pk %}"><strong>{{ task.title }}</strong><small>{{ task.task_code }} · Starts {{ task.start_date|date:"j M Y" }}</small></a></td>
+                            <td>{{ task.get_activity_type_display }}</td>
+                            <td>{% if task.plot %}{{ task.plot.name }}{% else %}—{% endif %}</td>
+                            {% if user.role != "worker" %}<td>{{ task.assignments.count }}</td>{% endif %}
+                            <td>
+                                {{ task.deadline|date:"j M Y" }}
+                                {% if task.is_overdue %}<span class="task-overdue-flag">Overdue</span>{% endif %}
+                            </td>
+                            <td><span class="task-priority task-priority-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+                            <td><span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                            <td><a class="task-view-link" href="{% url 'tasks:detail' task.pk %}">View</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="task-pagination" aria-label="Task pages">
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div>
+                    {% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+                    {% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+                </div>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="task-empty-state">
+            <span class="task-empty-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span>
+            <h2>No tasks found</h2>
+            <p>{% if user.role == "worker" %}Your assigned work will appear here when an assignment is created.{% else %}Try changing the filters or create a work assignment to get started.{% endif %}</p>
+            {% if can_create_task %}<a class="btn task-primary-action" href="{% url 'tasks:create' %}">Create assignment</a>{% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

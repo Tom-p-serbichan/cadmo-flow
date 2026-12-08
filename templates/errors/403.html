@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied | CADMO FLOW{% endblock %}
+{% block page_label %}Access denied{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <span class="error-code">403</span>
+    <span class="error-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+    <h1>This area isn't available to your account.</h1>
+    <p>Your account role does not have permission to open this page. If you think you need access, contact your plantation administrator.</p>
+    {% if user.is_authenticated %}
+        {% if user.role == "farmer" %}
+            <a class="btn login-submit error-action" href="{% url 'dashboard:farmer' %}">Return to your dashboard</a>
+        {% elif user.role == "supervisor" %}
+            <a class="btn login-submit error-action" href="{% url 'dashboard:supervisor' %}">Return to your dashboard</a>
+        {% elif user.role == "worker" %}
+            <a class="btn login-submit error-action" href="{% url 'dashboard:worker' %}">Return to your dashboard</a>
+        {% endif %}
+    {% else %}
+        <a class="btn login-submit error-action" href="{% url 'accounts:login' %}">Go to sign in</a>
+    {% endif %}
+</section>
+{% endblock %}

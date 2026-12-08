@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Salary management | CADMO FLOW{% endblock %}
+{% block page_label %}Salary management{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> FINANCIAL MANAGEMENT</span>
+        <h1>Salary &amp; payments</h1>
+        <p>Calculate attendance-based wages and track salary payments.</p>
+    </div>
+    <a class="btn salary-primary-action" href="{% url 'finance:monthly_salary' %}">
+        <i class="bi bi-calculator" aria-hidden="true"></i> Calculate monthly salaries
+    </a>
+</section>
+
+<section class="salary-summary-grid" aria-label="Salary summary">
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Total salary payable</span>
+        <strong>₹{{ total_payable|floatformat:2 }}</strong>
+        <small>Across generated statements</small>
+    </article>
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon salary-icon-paid"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Total amount paid</span>
+        <strong>₹{{ total_paid|floatformat:2 }}</strong>
+        <small>From recorded payments</small>
+    </article>
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon salary-icon-pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Pending salary</span>
+        <strong>₹{{ total_pending|floatformat:2 }}</strong>
+        <small>Outstanding balance</small>
+    </article>
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon salary-icon-workers"><i class="bi bi-people" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Awaiting payment</span>
+        <strong>{{ workers_awaiting_payment }}</strong>
+        <small>Workers with a remaining balance</small>
+    </article>
+</section>
+
+<section class="salary-summary-grid" aria-label="Dried-cardamom sales totals">
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Recorded sales value</span>
+        <strong>₹{{ sales_income|floatformat:2 }}</strong>
+        <small>From dried-cardamom sale records</small>
+    </article>
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon salary-icon-paid"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Sales amount received</span>
+        <strong>₹{{ sales_received|floatformat:2 }}</strong>
+        <small>Payments recorded against sales</small>
+    </article>
+    <article class="salary-summary-card">
+        <span class="salary-summary-icon salary-icon-pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+        <span class="salary-summary-label">Sales outstanding</span>
+        <strong>₹{{ sales_outstanding|floatformat:2 }}</strong>
+        <small>Unpaid or partially paid sales</small>
+    </article>
+</section>
+
+<section class="salary-table-card">
+    <div class="salary-table-heading">
+        <div><h2>Recent dried-cardamom sales</h2><p>All recorded sales reduce dried stock regardless of payment status.</p></div>
+        <a href="{% url 'finance:sales' %}">Sales ledger <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {% if recent_sales %}
+        <div class="salary-table-wrap"><table class="salary-table">
+            <thead><tr><th>Buyer</th><th>Date</th><th>Batch / plot</th><th>Sale value</th><th>Received</th><th>Balance</th></tr></thead>
+            <tbody>{% for sale in recent_sales %}
+                <tr><td><strong>{{ sale.buyer_name }}</strong><small class="d-block">{{ sale.sale_code }}</small></td><td>{{ sale.sale_date|date:"j M Y" }}</td><td><a href="{% url 'drying:detail' sale.drying_record_id %}">{{ sale.drying_record.drying_code }} · {{ sale.drying_record.harvest_record.plot.name }}</a></td><td>₹{{ sale.total_amount|floatformat:2 }}</td><td>₹{{ sale.amount_received|floatformat:2 }}</td><td>₹{{ sale.balance_due|floatformat:2 }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        <div class="salary-empty-state"><span class="salary-empty-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span><h2>No dried-cardamom sales</h2><p>Sale income appears here when a Farmer records a sale from a completed drying batch.</p><a class="btn salary-primary-action" href="{% url 'finance:sales' %}">Open sales ledger</a></div>
+    {% endif %}
+</section>
+
+<section class="salary-table-card">
+    <div class="salary-table-heading">
+        <div><h2>Recent salary statements</h2><p>Payment status is derived from recorded payments and remaining balance.</p></div>
+        <a href="{% url 'finance:monthly_salary' %}">Monthly calculation <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {% if recent_statements %}
+        <div class="salary-table-wrap">
+            <table class="salary-table">
+                <thead>
+                    <tr><th>Worker</th><th>Salary month</th><th>Working days</th><th>Payable</th><th>Paid</th><th>Remaining</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for statement in recent_statements %}
+                        <tr>
+                            <td>
+                                <a class="salary-worker-cell" href="{% url 'finance:salary_statement' statement.pk %}">
+                                    <strong>{{ statement.worker.user.get_full_name|default:statement.worker.user.username }}</strong>
+                                    <small>{{ statement.worker.worker_id }}</small>
+                                </a>
+                            </td>
+                            <td>{{ statement.salary_month|date:"F Y" }}</td>
+                            <td>{{ statement.total_working_days|floatformat:"-1" }}</td>
+                            <td>₹{{ statement.payable_amount|floatformat:2 }}</td>
+                            <td>₹{{ statement.amount_paid|floatformat:2 }}</td>
+                            <td>₹{{ statement.remaining_balance|floatformat:2 }}</td>
+                            <td><span class="salary-status salary-status-{{ statement.payment_status }}">{{ statement.payment_status_label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="salary-empty-state">
+            <span class="salary-empty-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+            <h2>No salary statements yet</h2>
+            <p>Choose a month to calculate salary statements using saved attendance and worker wage records.</p>
+            <a class="btn salary-primary-action" href="{% url 'finance:monthly_salary' %}">Calculate monthly salaries</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

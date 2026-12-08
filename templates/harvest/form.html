@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_create %}Record harvest{% else %}Edit harvest record{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if is_create %}Record harvest{% else %}Edit harvest{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> PRODUCTION RECORDS</span><h1>{% if is_create %}Record harvest{% else %}Edit {{ record.harvest_code }}{% endif %}</h1><p>Enter actual harvest details; this record does not change attendance or salary.</p></div>
+    <a class="plantation-secondary-action" href="{% if record %}{% url 'harvest:detail' record.pk %}{% else %}{% url 'harvest:list' %}{% endif %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% if record %}Harvest details{% else %}Harvest history{% endif %}</a>
+</section>
+
+<section class="plantation-form-card">
+    <p class="plantation-form-intro">{% if user.role == "supervisor" %}You will be recorded as the responsible supervisor.{% else %}Select the responsible supervisor if one has been assigned.{% endif %} Quantity totals are kept separate by unit in reports.</p>
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="plantation-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="plantation-form-grid">
+            {% for field in form %}
+                <div class="plantation-form-field{% if field.name == 'remarks' or field.name == 'workers' %} plantation-form-field-wide{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.name == "workers" %}<small class="plantation-help-text">Choose only workers involved in this harvest.</small>{% endif %}
+                    {% if field.name == "related_task" %}<small class="plantation-help-text">Only authorized cardamom harvesting tasks are available.</small>{% endif %}
+                    {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-form-footer"><span>Harvest dates cannot be in the future. Quantity must be greater than zero.</span><button class="btn plantation-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {% if is_create %}Save harvest{% else %}Save changes{% endif %}</button></div>
+    </form>
+</section>
+{% endblock %}

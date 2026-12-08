@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}{{ sale.sale_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Sale details{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> CARDAMOM SALE · {{ sale.sale_code }}</span><h1>{{ sale.buyer_name }}</h1><p>{{ sale.sale_date|date:"j F Y" }} · {{ sale.payment_status }}</p></div><div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'finance:sales' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Sales ledger</a><a class="plantation-secondary-action" href="{% url 'finance:sale_update' sale.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><a class="task-danger-action" href="{% url 'finance:sale_delete' sale.pk %}"><i class="bi bi-trash" aria-hidden="true"></i> Delete</a></div></section>
+<section class="task-detail-grid harvest-detail-grid">
+    <article class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Sale details</h2><p>Revenue is based on dried product only</p></div></div><dl class="plantation-detail-list">
+        <div><dt>Sale ID</dt><dd>{{ sale.sale_code }}</dd></div><div><dt>Date</dt><dd>{{ sale.sale_date|date:"j F Y" }}</dd></div><div><dt>Buyer</dt><dd>{{ sale.buyer_name }}</dd></div><div><dt>Buyer contact</dt><dd>{{ sale.buyer_contact|default:"Not provided" }}</dd></div>
+        <div><dt>Drying batch</dt><dd><a href="{% url 'drying:detail' sale.drying_record_id %}">{{ sale.drying_record.drying_code }}</a></dd></div><div><dt>Harvest record</dt><dd><a href="{% url 'harvest:detail' sale.drying_record.harvest_record_id %}">{{ sale.drying_record.harvest_record.harvest_code }}</a></dd></div><div><dt>Plot</dt><dd><a href="{% url 'plantation:plot_detail' sale.drying_record.harvest_record.plot_id %}">{{ sale.drying_record.harvest_record.plot.plot_code }} · {{ sale.drying_record.harvest_record.plot.name }}</a></dd></div><div><dt>Available dried stock</dt><dd>{{ sale.drying_record.available_quantity|floatformat:"-3" }} {{ sale.drying_record.dried_quantity_unit }}</dd></div>
+        <div><dt>Quantity sold</dt><dd>{{ sale.quantity_sold|floatformat:"-3" }} {{ sale.quantity_unit }}</dd></div><div><dt>Selling price</dt><dd>₹{{ sale.price_per_kg|floatformat:2 }} / kg</dd></div><div><dt>Total sale amount</dt><dd>₹{{ sale.total_amount|floatformat:2 }}</dd></div><div><dt>Payment method</dt><dd>{{ sale.get_payment_method_display }}</dd></div>
+        <div><dt>Amount received</dt><dd>₹{{ sale.amount_received|floatformat:2 }}</dd></div><div><dt>Outstanding amount</dt><dd>₹{{ sale.balance_due|floatformat:2 }}</dd></div><div><dt>Payment status</dt><dd>{{ sale.payment_status }}</dd></div><div><dt>Recorded by</dt><dd>{{ sale.recorded_by.get_full_name|default:sale.recorded_by.username }}</dd></div>
+        <div class="plantation-detail-wide"><dt>Remarks</dt><dd>{{ sale.remarks|linebreaksbr|default:"No remarks provided." }}</dd></div>
+    </dl></article>
+    <article class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Stock reservation</h2><p>Unpaid and partially paid sales reserve their full quantity</p></div></div><div class="plantation-empty-inline"><i class="bi bi-box-seam" aria-hidden="true"></i><span>This sale reserves {{ sale.quantity_sold|floatformat:"-3" }} {{ sale.quantity_unit }} from completed batch {{ sale.drying_record.drying_code }}. Current remaining stock is {{ sale.drying_record.available_quantity|floatformat:"-3" }} {{ sale.drying_record.dried_quantity_unit }}.</span></div></article>
+</section>
+{% endblock %}

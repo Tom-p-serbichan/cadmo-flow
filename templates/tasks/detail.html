@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.task_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Task details{% endblock %}
+
+{% block content %}
+<section class="page-heading task-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> DAILY OPERATIONS · {{ task.task_code }}</span>
+        <h1>{{ task.title }}</h1>
+        <p>{{ task.get_activity_type_display }} · Starts {{ task.start_date|date:"j F Y" }}</p>
+    </div>
+    <div class="task-detail-actions">
+        {% if can_edit_task %}
+            <a class="task-secondary-action" href="{% url 'tasks:update' task.pk %}">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Edit assignment
+            </a>
+        {% endif %}
+        <a class="task-secondary-action" href="{% url 'tasks:dashboard' %}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Work management
+        </a>
+    </div>
+</section>
+
+<section class="task-detail-grid">
+    <article class="task-panel task-detail-main">
+        <div class="task-panel-heading">
+            <div><h2>Assignment details</h2><p>Work scope, ownership and schedule</p></div>
+            <span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span>
+        </div>
+        {% if task.is_overdue %}
+            <div class="task-overdue-banner"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> This task is overdue and remains open until its status is updated.</div>
+        {% endif %}
+        <dl class="task-detail-list">
+            <div><dt>Task ID</dt><dd>{{ task.task_code }}</dd></div>
+            <div><dt>Activity</dt><dd>{{ task.get_activity_type_display }}</dd></div>
+            <div><dt>Priority</dt><dd><span class="task-priority task-priority-{{ task.priority }}">{{ task.get_priority_display }}</span></dd></div>
+            <div>
+                <dt>Plantation plot</dt>
+                <dd>
+                    {% if task.plot %}
+                        {% if user.role == "worker" %}
+                            {{ task.plot.plot_code }} · {{ task.plot.name }}
+                        {% else %}
+                            <a href="{% url 'plantation:plot_detail' task.plot.pk %}">{{ task.plot.plot_code }} · {{ task.plot.name }}</a>
+                        {% endif %}
+                    {% else %}
+                        Not assigned
+                    {% endif %}
+                </dd>
+            </div>
+            <div><dt>Start date</dt><dd>{{ task.start_date|date:"j F Y" }}</dd></div>
+            <div><dt>Deadline</dt><dd>{{ task.deadline|date:"j F Y" }}</dd></div>
+            <div><dt>Estimated duration</dt><dd>{% if task.estimated_duration_hours != None %}{{ task.estimated_duration_hours|floatformat:"-2" }} hours{% else %}Not specified{% endif %}</dd></div>
+            <div><dt>Assigned supervisor</dt><dd>{% if task.assigned_supervisor %}{{ task.assigned_supervisor.get_full_name|default:task.assigned_supervisor.username }}{% else %}Farmer managed{% endif %}</dd></div>
+            <div><dt>Created by</dt><dd>{{ task.created_by.get_full_name|default:task.created_by.username }}</dd></div>
+            <div class="task-detail-wide"><dt>Description</dt><dd>{{ task.description|linebreaksbr|default:"No description provided." }}</dd></div>
+            <div class="task-detail-wide"><dt>Instructions</dt><dd>{{ task.instructions|linebreaksbr|default:"No additional instructions." }}</dd></div>
+        </dl>
+        {% if can_cancel_task %}
+            <form method="post" action="{% url 'tasks:cancel' task.pk %}" class="task-cancel-form" onsubmit="return confirm('Cancel this task? The task will remain in the history.');">
+                {% csrf_token %}
+                <button class="task-danger-action" type="submit"><i class="bi bi-x-circle" aria-hidden="true"></i> Cancel task</button>
+            </form>
+        {% endif %}
+    </article>
+
+    <article class="task-panel task-assignment-panel">
+        <div class="task-panel-heading">
+            <div><h2>{% if user.role == "worker" %}Your assignment{% else %}Assigned workers{% endif %}</h2><p>Attendance on task start date · {{ task.start_date|date:"j M Y" }}</p></div>
+        </div>
+        {% if assignments %}
+            <ul class="task-assigned-workers">
+                {% for assignment in assignments %}
+                    <li>
+                        <div>
+                            <strong>{% if user.role == "worker" %}You{% else %}{{ assignment.worker.user.get_full_name|default:assignment.worker.user.username }}{% endif %}</strong>
+                            <small>{{ assignment.worker.worker_id }} · Assigned {{ assignment.assigned_at|date:"j M Y" }}</small>
+                        </div>
+                        {% if assignment.attendance_record %}
+                            <span class="task-attendance-status task-attendance-{{ assignment.attendance_record.status }}">{{ assignment.attendance_record.get_status_display }}</span>
+                        {% else %}
+                            <span class="task-attendance-status task-attendance-missing">Not recorded</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="task-panel-empty">No workers are currently assigned.</p>
+        {% endif %}
+        <p class="task-attendance-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Assigning work does not create or change attendance records.</p>
+    </article>
+</section>
+
+{% if harvest_records %}
+    <section class="plantation-panel plantation-history-panel task-harvest-panel">
+        <div class="plantation-panel-heading"><div><h2>Linked harvest records</h2><p>Harvest information recorded for this task; linked workers do not receive attendance or salary changes.</p></div></div>
+        <div class="plantation-table-wrap"><table class="plantation-table harvest-table">
+            <thead><tr><th>Harvest ID</th><th>Date</th><th>Plot</th><th>Quantity</th><th>Quality / grade</th></tr></thead>
+            <tbody>{% for record in harvest_records %}<tr>
+                <td>{% if user.role == "worker" %}{{ record.harvest_code }}{% else %}<a href="{% url 'harvest:detail' record.pk %}">{{ record.harvest_code }}</a>{% endif %}</td>
+                <td>{{ record.harvest_date|date:"j M Y" }}</td>
+                <td>{{ record.plot.plot_code }} · {{ record.plot.name }}</td>
+                <td>{{ record.quantity|floatformat:"-3" }} {{ record.quantity_unit }}</td>
+                <td>{{ record.quality_grade }}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+{% endif %}
+
+{% if can_update_progress %}
+    <section class="task-panel task-progress-form-panel">
+        <div class="task-panel-heading"><div><h2>Update task progress</h2><p>Supervisors can advance their assigned tasks and verify completion.</p></div></div>
+        <form method="post" action="{% url 'tasks:progress' task.pk %}" class="task-update-form">
+            {% csrf_token %}
+            <div class="task-form-field">
+                <label for="{{ progress_form.status.id_for_label }}">Task status</label>
+                {{ progress_form.status }}
+            </div>
+            <div class="task-form-field">
+                <label for="{{ progress_form.remarks.id_for_label }}">Progress remarks</label>
+                {{ progress_form.remarks }}
+            </div>
+            <button class="btn task-primary-action" type="submit">Save progress</button>
+        </form>
+    </section>
+{% endif %}
+
+{% if can_submit_worker_update %}
+    <section class="task-panel task-progress-form-panel">
+        <div class="task-panel-heading"><div><h2>Share your progress</h2><p>You can send an update or request that your supervisor verify completion.</p></div></div>
+        <form method="post" action="{% url 'tasks:worker_update' task.pk %}" class="task-update-form">
+            {% csrf_token %}
+            <div class="task-form-field">
+                <label for="{{ worker_update_form.remarks.id_for_label }}">Progress update</label>
+                {{ worker_update_form.remarks }}
+                {% for error in worker_update_form.remarks.errors %}<span class="task-field-error">{{ error }}</span>{% endfor %}
+            </div>
+            <button class="btn task-secondary-action" type="submit"><i class="bi bi-chat-left-text" aria-hidden="true"></i> Submit update</button>
+        </form>
+        <form method="post" action="{% url 'tasks:completion_request' task.pk %}" class="task-completion-form">
+            {% csrf_token %}
+            <label for="completion-remarks">Completion note</label>
+            <textarea class="form-control" id="completion-remarks" name="remarks" rows="2" maxlength="1000" required></textarea>
+            <button class="btn task-primary-action" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Request completion review</button>
+        </form>
+    </section>
+{% endif %}
+
+<section class="task-panel task-history-panel">
+    <div class="task-panel-heading"><div><h2>Progress history</h2><p>Status changes, worker updates and completion requests</p></div></div>
+    {% if activities %}
+        <ol class="task-activity-list">
+            {% for activity in activities %}
+                <li>
+                    <span class="task-activity-marker"><i class="bi bi-circle-fill" aria-hidden="true"></i></span>
+                    <div class="task-activity-content">
+                        <div class="task-activity-heading">
+                            <strong>{{ activity.get_event_type_display }}</strong>
+                            <time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"j M Y, g:i A" }}</time>
+                        </div>
+                        <p>{{ activity.actor.get_full_name|default:activity.actor.username }}</p>
+                        {% if activity.from_status or activity.to_status %}
+                            <small>{% if activity.from_status %}{{ activity.from_status_label }}{% else %}New{% endif %} → {{ activity.to_status_label }}</small>
+                        {% endif %}
+                        {% if activity.remarks %}<blockquote>{{ activity.remarks|linebreaksbr }}</blockquote>{% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="task-panel-empty">No progress history has been recorded.</p>
+    {% endif %}
+</section>
+{% endblock %}

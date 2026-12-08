@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Harvest Management | CADMO FLOW{% endblock %}
+{% block page_label %}Harvest management{% endblock %}
+
+{% block extra_head %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PRODUCTION TRACKING</span>
+        <h1>Harvest Management</h1>
+        <p>Record actual cardamom harvests and review production by plot and period.</p>
+    </div>
+    <div class="plantation-heading-actions">
+        <a class="plantation-secondary-action" href="{% url 'harvest:list' %}"><i class="bi bi-list-ul" aria-hidden="true"></i> Harvest history</a>
+        <a class="btn plantation-primary-action" href="{% url 'harvest:create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record harvest</a>
+    </div>
+</section>
+
+<section class="harvest-summary-grid" aria-label="Harvest summaries">
+    <article class="harvest-summary-card"><span>All-time quantity</span>
+        {% if all_time_totals %}<ul>{% for total in all_time_totals %}<li><strong>{{ total.total|floatformat:"-3" }}</strong><small>{{ total.unit_label }} ({{ total.unit }})</small></li>{% endfor %}</ul>{% else %}<strong>—</strong><small>No harvests recorded</small>{% endif %}
+    </article>
+    <article class="harvest-summary-card"><span>Harvest today</span>
+        {% if today_totals %}<ul>{% for total in today_totals %}<li><strong>{{ total.total|floatformat:"-3" }}</strong><small>{{ total.unit_label }} ({{ total.unit }})</small></li>{% endfor %}</ul>{% else %}<strong>0</strong><small>No harvest recorded today</small>{% endif %}
+    </article>
+    <article class="harvest-summary-card"><span>Current month</span>
+        {% if month_totals %}<ul>{% for total in month_totals %}<li><strong>{{ total.total|floatformat:"-3" }}</strong><small>{{ total.unit_label }} ({{ total.unit }})</small></li>{% endfor %}</ul>{% else %}<strong>0</strong><small>No harvest this month</small>{% endif %}
+    </article>
+    <article class="harvest-summary-card"><span>Harvest records</span><strong>{{ record_count }}</strong><small>All accessible records</small></article>
+    <article class="harvest-summary-card"><span>Plots harvested</span><strong>{{ plot_count }}</strong><small>Distinct plots with records</small></article>
+</section>
+
+<section class="plantation-table-card harvest-analytics-filters">
+    <form method="get" class="harvest-filter-form">
+        <div class="plantation-panel-heading"><div><h2>Production report filters</h2><p>The first period filters monthly, plot-wise and daily charts; comparison requires both periods.</p></div></div>
+        <div class="harvest-filter-grid">
+            {% for field in form %}
+                <div class="plantation-filter-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Update reports</button><a href="{% url 'harvest:dashboard' %}">Reset</a></div>
+    </form>
+</section>
+
+<section class="harvest-chart-grid" aria-label="Harvest production charts">
+    <article class="plantation-panel harvest-chart-panel">
+        <div class="plantation-panel-heading"><div><h2>Monthly harvest quantity</h2><p>Monthly totals by unit</p></div></div>
+        {% if monthly_chart.datasets %}<div class="harvest-chart-wrap"><canvas id="harvest-monthly-chart" aria-label="Monthly harvest quantity by unit" role="img"></canvas></div>{% else %}<div class="plantation-empty-inline"><i class="bi bi-bar-chart" aria-hidden="true"></i><span>No harvest data in this date range.</span></div>{% endif %}
+    </article>
+    <article class="plantation-panel harvest-chart-panel">
+        <div class="plantation-panel-heading"><div><h2>Plot-wise production</h2><p>Production remains separated by unit</p></div></div>
+        {% if plot_chart.datasets %}<div class="harvest-chart-wrap"><canvas id="harvest-plot-chart" aria-label="Harvest production by plot and unit" role="img"></canvas></div>{% else %}<div class="plantation-empty-inline"><i class="bi bi-bar-chart" aria-hidden="true"></i><span>No harvest data in this date range.</span></div>{% endif %}
+    </article>
+    <article class="plantation-panel harvest-chart-panel">
+        <div class="plantation-panel-heading"><div><h2>Daily production trend</h2><p>Recorded harvest dates by unit</p></div></div>
+        {% if daily_chart.datasets %}<div class="harvest-chart-wrap"><canvas id="harvest-daily-chart" aria-label="Daily harvest production by unit" role="img"></canvas></div>{% else %}<div class="plantation-empty-inline"><i class="bi bi-graph-up" aria-hidden="true"></i><span>No harvest data in this date range.</span></div>{% endif %}
+    </article>
+    <article class="plantation-panel harvest-chart-panel">
+        <div class="plantation-panel-heading"><div><h2>Selected period comparison</h2><p>Separate series are shown for each quantity unit</p></div></div>
+        {% if comparison_chart.datasets %}<div class="harvest-chart-wrap"><canvas id="harvest-comparison-chart" aria-label="Harvest totals for selected periods by unit" role="img"></canvas></div>{% else %}<div class="plantation-empty-inline"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Select a complete report period and comparison period above.</span></div>{% endif %}
+    </article>
+</section>
+
+{{ monthly_chart|json_script:"harvest-monthly-data" }}
+{{ plot_chart|json_script:"harvest-plot-data" }}
+{{ daily_chart|json_script:"harvest-daily-data" }}
+{{ comparison_chart|json_script:"harvest-comparison-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const colors = ["#1B4332", "#2D6A4F", "#74A57F", "#C08A32"];
+        function drawChart(canvasId, dataId, type) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const source = JSON.parse(document.getElementById(dataId).textContent);
+            const scales = {};
+            const datasets = source.datasets.map(function (dataset, index) {
+                const axisId = "harvest-y-" + index;
+                scales[axisId] = {
+                    beginAtZero: true,
+                    position: index % 2 === 0 ? "left" : "right",
+                    offset: index > 1,
+                    title: { display: true, text: dataset.label },
+                    grid: { drawOnChartArea: index === 0 }
+                };
+                return {
+                    label: dataset.label,
+                    data: dataset.data,
+                    yAxisID: axisId,
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: type === "line"
+                        ? colors[index % colors.length]
+                        : colors[index % colors.length] + "B8",
+                    tension: 0.25,
+                    fill: false
+                };
+            });
+            new Chart(canvas, {
+                type: type,
+                data: {
+                    labels: source.labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { position: "bottom" },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return context.dataset.label + ": "
+                                        + context.parsed.y;
+                                }
+                            }
+                        }
+                    },
+                    scales: scales
+                }
+            });
+        }
+        drawChart("harvest-monthly-chart", "harvest-monthly-data", "bar");
+        drawChart("harvest-plot-chart", "harvest-plot-data", "bar");
+        drawChart("harvest-daily-chart", "harvest-daily-data", "line");
+        drawChart("harvest-comparison-chart", "harvest-comparison-data", "bar");
+    }());
+</script>
+{% endblock %}

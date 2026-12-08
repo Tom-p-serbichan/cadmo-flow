@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Edit attendance | CADMO FLOW{% endblock %}
+{% block page_label %}Edit attendance{% endblock %}
+
+{% block content %}
+<section class="page-heading attendance-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> ATTENDANCE RECORDS</span>
+        <h1>Edit attendance</h1>
+        <p>Update the saved record for {{ attendance.worker.user.get_full_name|default:attendance.worker.user.username }}.</p>
+    </div>
+    <a class="attendance-secondary-action" href="{% url 'attendance:history' %}">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Attendance history
+    </a>
+</section>
+
+<section class="attendance-edit-card">
+    <div class="attendance-edit-context">
+        <span class="attendance-worker-avatar">{{ attendance.worker.user.first_name|default:attendance.worker.user.username|slice:":1"|upper }}</span>
+        <div>
+            <strong>{{ attendance.worker.user.get_full_name|default:attendance.worker.user.username }}</strong>
+            <small>{{ attendance.worker.worker_id }} · {{ attendance.attendance_date|date:"j F Y" }}</small>
+        </div>
+    </div>
+    <form method="post" class="attendance-edit-form">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="attendance-edit-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+            </div>
+        {% endfor %}
+        {% if form.non_field_errors %}<div class="attendance-inline-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="attendance-edit-actions">
+            <a class="attendance-secondary-action" href="{% url 'attendance:history' %}">Cancel</a>
+            <button class="btn attendance-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Save changes</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

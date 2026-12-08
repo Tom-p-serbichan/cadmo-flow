@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Worker dashboard | CADMO FLOW{% endblock %}
+{% block page_label %}Worker overview{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PERSONAL WORKSPACE</span>
+        <h1>Welcome, {{ user.first_name|default:user.username }}.</h1>
+        <p>This is your personal CADMO FLOW workspace.</p>
+    </div>
+    <div class="date-pill"><i class="bi bi-calendar3" aria-hidden="true"></i> {% now "l, j F Y" %}</div>
+</section>
+
+<section class="role-welcome worker-welcome">
+    <span class="role-welcome-icon"><i class="bi bi-person-workspace" aria-hidden="true"></i></span>
+    <div>
+        <span class="panel-kicker">YOUR PERSONAL WORKSPACE</span>
+        <h2>Your information stays yours.</h2>
+        <p>Your personal attendance and assigned work are available here. Worker accounts are restricted from financial records, other workers' private information and plantation settings.</p>
+    </div>
+</section>
+
+<section class="task-panel worker-task-panel">
+    <div class="task-panel-heading">
+        <div><h2>My assigned tasks</h2><p>Work instructions and due dates</p></div>
+        <a href="{% url 'tasks:dashboard' %}">All my work <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {% if assigned_tasks %}
+        <ul class="task-compact-list">
+            {% for task in assigned_tasks %}
+                <li>
+                    <a href="{% url 'tasks:detail' task.pk %}">
+                        <strong>{{ task.title }}</strong>
+                        <small>{{ task.task_code }} · {{ task.get_activity_type_display }} · Due {{ task.deadline|date:"j M Y" }}</small>
+                    </a>
+                    <span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="task-panel-empty">You do not have any assigned tasks yet.</p>
+    {% endif %}
+</section>
+
+<section class="foundation-card">
+    <span class="foundation-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+    <div>
+        <h3>Personal access is protected</h3>
+        <p>Worker dashboard and attendance access are verified on the server. Financial records and other workers' private information are not exposed.</p>
+    </div>
+    <span class="foundation-status"><span></span> Worker access</span>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Dried-cardamom sales | CADMO FLOW{% endblock %}
+{% block page_label %}Dried-cardamom sales{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> DRIED-CARDAMOM SALES</span><h1>Sales ledger</h1><p>Record dried produce sales and track revenue against completed drying batches.</p></div><div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'finance:salary_dashboard' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Finance overview</a><a class="btn salary-primary-action" href="{% url 'finance:sale_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record sale</a></div></section>
+<section class="plantation-table-card">
+    <form method="get" class="harvest-filter-form"><div class="harvest-list-filter-grid">{% for field in filters %}<div class="plantation-filter-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div><div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Apply filters</button><a href="{% url 'finance:sales' %}">Reset</a></div></form>
+    {% if page_obj.object_list %}
+    <div class="plantation-table-wrap"><table class="plantation-table harvest-table"><thead><tr><th>Sale</th><th>Date</th><th>Buyer</th><th>Drying batch / plot</th><th>Quantity Sold</th><th>Available Stock</th><th>Total Amount</th><th>Received</th><th>Balance / Status</th><th>Actions</th></tr></thead><tbody>
+    {% for sale in page_obj %}<tr>
+        <td><a href="{% url 'finance:sale_detail' sale.pk %}">{{ sale.sale_code }}</a></td><td>{{ sale.sale_date|date:"j M Y" }}</td><td>{{ sale.buyer_name }}</td>
+        <td><a href="{% url 'drying:detail' sale.drying_record_id %}">{{ sale.drying_record.drying_code }} · {{ sale.drying_record.harvest_record.plot.name }}</a></td>
+        <td>{{ sale.quantity_sold|floatformat:"-3" }} {{ sale.quantity_unit }}</td><td>{{ sale.drying_record.available_quantity|floatformat:"-3" }} {{ sale.drying_record.dried_quantity_unit }}</td>
+        <td>₹{{ sale.total_amount|floatformat:2 }}</td><td>₹{{ sale.amount_received|floatformat:2 }}</td>
+        <td>₹{{ sale.balance_due|floatformat:2 }} · {{ sale.payment_status }}</td>
+        <td class="harvest-row-actions"><a href="{% url 'finance:sale_update' sale.pk %}">Edit</a><a href="{% url 'finance:sale_delete' sale.pk %}">Delete</a></td>
+    </tr>{% endfor %}
+    </tbody></table></div>
+    {% if page_obj.paginator.num_pages > 1 %}<nav class="plantation-pagination" aria-label="Sales pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+    {% else %}<div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span><h2>No sales found</h2><p>Only completed drying batches can supply saleable product. Change the filters or record a sale when dried stock is available.</p><a class="btn plantation-primary-action" href="{% url 'finance:sale_create' %}">Record sale</a></div>{% endif %}
+</section>
+{% endblock %}

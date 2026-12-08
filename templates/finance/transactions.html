@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History | CADMO FLOW{% endblock %}
+{% block page_label %}Transaction History{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> FINANCE MANAGEMENT</span><h1>Transaction History</h1><p>Cash received from sales, recorded manual expense payments, and actual salary payment entries.</p></div><a class="plantation-secondary-action" href="{% url 'finance:dashboard' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Financial Dashboard</a></section>
+<section class="plantation-table-card">
+    <form method="get" class="harvest-filter-form"><div class="harvest-filter-grid">{% for field in form %}<div class="plantation-filter-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div><div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Apply filters</button><a href="{% url 'finance:transactions' %}">Reset</a></div></form>
+    {% if page_obj.object_list %}
+    <div class="plantation-table-wrap"><table class="plantation-table harvest-table"><thead><tr><th>Date</th><th>Transaction ID</th><th>Type</th><th>Description</th><th>Income received</th><th>Expense paid</th><th>Payment method</th></tr></thead><tbody>
+    {% for row in page_obj %}<tr><td>{{ row.date|date:"j M Y" }}</td><td>{{ row.transaction_id }}</td><td>{{ row.type }}</td><td><a href="{% url row.url.0 row.url.1 %}">{{ row.description }}</a></td><td>{% if row.income %}₹{{ row.income|floatformat:2 }}{% else %}—{% endif %}</td><td>{% if row.expense %}₹{{ row.expense|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ row.payment_method }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if page_obj.paginator.num_pages > 1 %}<nav class="plantation-pagination" aria-label="Transaction pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+    {% else %}<div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span><h2>No transactions found</h2><p>Adjust the date or transaction-type filters. Only actual receipts and recorded payments appear as cash-flow transactions.</p></div>{% endif %}
+</section>
+{% endblock %}

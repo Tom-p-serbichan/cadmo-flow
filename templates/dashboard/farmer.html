@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Farmer dashboard | CADMO FLOW{% endblock %}
+{% block page_label %}Farmer overview{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> FARMER WORKSPACE</span>
+        <h1>Good to have you here, {{ user.first_name|default:user.username }}.</h1>
+        <p>Your plantation workspace is ready. This is the starting point for managing your operations.</p>
+    </div>
+    <div class="date-pill"><i class="bi bi-calendar3" aria-hidden="true"></i> {% now "l, j F Y" %}</div>
+</section>
+
+<section class="welcome-panel farmer-panel">
+    <div class="welcome-copy">
+        <span class="panel-kicker"><i class="bi bi-flower1" aria-hidden="true"></i> YOUR PLANTATION, IN FOCUS</span>
+        <h2>Grow with clarity.</h2>
+        <p>CADMO FLOW brings your plantation's people and daily work together in one considered workspace. Your farmer account has access to the full application as new modules are added.</p>
+    </div>
+    <div class="plantation-illustration" aria-hidden="true">
+        <span class="sun-disc"></span>
+        <span class="ridge ridge-back"></span>
+        <span class="ridge ridge-front"></span>
+        <i class="bi bi-flower1 plant-icon plant-one"></i>
+        <i class="bi bi-flower1 plant-icon plant-two"></i>
+        <i class="bi bi-flower1 plant-icon plant-three"></i>
+    </div>
+</section>
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">YOUR WORKSPACE</span>
+        <h2>Ready for the next stage</h2>
+    </div>
+    <span class="section-caption">A foundation for your plantation operations</span>
+</section>
+
+<section class="foundation-card">
+    <span class="foundation-icon"><i class="bi bi-layers" aria-hidden="true"></i></span>
+    <div>
+        <h3>Operations modules are being built step by step</h3>
+        <p>Worker profiles, attendance, salary payments and daily work assignments are available now. Plantation plots, non-salary finance and harvest will be introduced in later project stages; no sample operational data is shown.</p>
+    </div>
+    <a class="foundation-status" href="{% url 'tasks:dashboard' %}"><span></span> View work management</a>
+</section>
+
+<section class="task-summary-grid farmer-task-summary" aria-label="Daily work summary">
+    <article class="task-summary-card"><span class="task-summary-icon"><i class="bi bi-list-task" aria-hidden="true"></i></span><span class="task-summary-label">Total tasks</span><strong>{{ task_summary.total }}</strong><small>All assignments</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span class="task-summary-label">Pending</span><strong>{{ task_summary.pending }}</strong><small>Awaiting work</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-progress"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><span class="task-summary-label">In progress</span><strong>{{ task_summary.in_progress }}</strong><small>Underway</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-completed"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><span class="task-summary-label">Completed</span><strong>{{ task_summary.completed }}</strong><small>Verified tasks</small></article>
+    <article class="task-summary-card"><span class="task-summary-icon task-icon-overdue"><i class="bi bi-calendar-x" aria-hidden="true"></i></span><span class="task-summary-label">Overdue</span><strong>{{ task_summary.overdue }}</strong><small>Open past deadline</small></article>
+</section>
+
+<section class="task-schedule-grid">
+    <article class="task-panel">
+        <div class="task-panel-heading"><div><h2>Today's assignments</h2><p>{{ task_today|date:"j F Y" }}</p></div><a href="{% url 'tasks:dashboard' %}">All tasks <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+        {% if today_assignments %}
+            <ul class="task-compact-list">
+                {% for task in today_assignments %}<li><a href="{% url 'tasks:detail' task.pk %}"><strong>{{ task.title }}</strong><small>{{ task.task_code }} · {{ task.get_activity_type_display }}</small></a><span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span></li>{% endfor %}
+            </ul>
+        {% else %}
+            <p class="task-panel-empty">No tasks are scheduled to start today.</p>
+        {% endif %}
+    </article>
+    <article class="task-panel">
+        <div class="task-panel-heading"><div><h2>Upcoming deadlines</h2><p>Open tasks due within seven days</p></div><a href="{% url 'tasks:dashboard' %}?status=overdue">Overdue tasks <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+        {% if upcoming_deadlines %}
+            <ul class="task-compact-list">
+                {% for task in upcoming_deadlines %}<li><a href="{% url 'tasks:detail' task.pk %}"><strong>{{ task.title }}</strong><small>{{ task.task_code }} · Due {{ task.deadline|date:"j M" }}</small></a><span class="task-priority task-priority-{{ task.priority }}">{{ task.get_priority_display }}</span></li>{% endfor %}
+            </ul>
+        {% else %}
+            <p class="task-panel-empty">No open tasks have deadlines in the next seven days.</p>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

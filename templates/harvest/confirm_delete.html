@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ record.harvest_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Delete harvest record{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> CONFIRMATION REQUIRED</span><h1>Delete {{ record.harvest_code }}?</h1><p>This removes the harvest record and its worker links. It will not change attendance or salary records.</p></div>
+</section>
+<section class="plantation-form-card harvest-delete-card">
+    <p><strong>{{ record.plot.name }}</strong> · {{ record.harvest_date|date:"j F Y" }} · {{ record.quantity|floatformat:"-3" }} {{ record.quantity_unit }} · {{ record.quality_grade }}</p>
+    <div class="plantation-form-footer">
+        <a class="plantation-secondary-action" href="{% url 'harvest:detail' record.pk %}">Cancel</a>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="confirm" value="yes">
+            <button class="btn task-danger-action" type="submit" onclick="return confirm('Permanently delete this harvest record?');"><i class="bi bi-trash" aria-hidden="true"></i> Delete record</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

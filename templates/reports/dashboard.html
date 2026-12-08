@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Reports &amp; Analytics | CADMO FLOW{% endblock %}
+{% block page_label %}Reports &amp; Analytics{% endblock %}
+{% block extra_head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> DATA &amp; INSIGHTS</span>
+        <h1>Reports &amp; Analytics</h1>
+        <p>Review plantation operations using records in your authorized scope.</p>
+    </div>
+</section>
+
+<section class="plantation-table-card harvest-analytics-filters">
+    <form method="get" class="harvest-filter-form">
+        <div class="plantation-panel-heading">
+            <div><h2>Report filters</h2><p>{% if report %}{{ report.date_from|date:"j M Y" }} – {{ report.date_to|date:"j M Y" }}{% else %}Choose a valid period to view results.{% endif %}</p></div>
+        </div>
+        <div class="harvest-filter-grid">
+            {% for field in form %}
+                <div class="plantation-filter-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-filter-actions">
+            <button class="btn plantation-primary-action" type="submit">Update report</button>
+            <a href="{% url 'reports:dashboard' %}">Reset</a>
+        </div>
+    </form>
+</section>
+
+<nav class="plantation-heading-actions report-category-nav" aria-label="Report categories">
+    {% for key, label in report_choices %}
+        <a class="plantation-secondary-action{% if report.report_name == key %} active{% endif %}"
+           href="?report={{ key }}&amp;period={{ form.period.value|default:'this_month' }}{% if form.date_from.value %}&amp;date_from={{ form.date_from.value }}{% endif %}{% if form.date_to.value %}&amp;date_to={{ form.date_to.value }}{% endif %}">
+            {{ label }}
+        </a>
+    {% endfor %}
+</nav>
+
+{% if report %}
+    <section class="page-heading report-heading">
+        <div><h2>{{ report.title }}</h2><p>All summaries and charts use the selected period and your role's authorized records.</p></div>
+        {% if can_export %}
+            <div class="plantation-heading-actions report-export-actions">
+                <a class="plantation-secondary-action" href="{% url 'reports:export' 'csv' %}?report={{ report.report_name }}&amp;period={{ form.period.value }}{% if form.date_from.value %}&amp;date_from={{ form.date_from.value }}{% endif %}{% if form.date_to.value %}&amp;date_to={{ form.date_to.value }}{% endif %}">CSV</a>
+                <a class="plantation-secondary-action" href="{% url 'reports:export' 'xlsx' %}?report={{ report.report_name }}&amp;period={{ form.period.value }}{% if form.date_from.value %}&amp;date_from={{ form.date_from.value }}{% endif %}{% if form.date_to.value %}&amp;date_to={{ form.date_to.value }}{% endif %}">Excel</a>
+                <a class="plantation-secondary-action" href="{% url 'reports:export' 'pdf' %}?report={{ report.report_name }}&amp;period={{ form.period.value }}{% if form.date_from.value %}&amp;date_from={{ form.date_from.value }}{% endif %}{% if form.date_to.value %}&amp;date_to={{ form.date_to.value }}{% endif %}">PDF</a>
+            </div>
+        {% endif %}
+    </section>
+
+    {% if report.summary %}
+        <section class="salary-summary-grid report-summary-grid" aria-label="Report summary">
+            {% for item in report.summary %}
+                <article class="salary-summary-card">
+                    <span class="salary-summary-icon"><i class="bi bi-bar-chart-line" aria-hidden="true"></i></span>
+                    <span class="salary-summary-label">{{ item.label }}</span>
+                    <strong>{{ item.value }}</strong>
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if report.chart_data.datasets %}
+        <section class="plantation-panel report-chart-panel">
+            <div class="plantation-panel-heading"><div><h2>{{ report.chart_title }}</h2><p>Unit: {{ report.chart_unit }}</p></div></div>
+            <div class="harvest-chart-wrap"><canvas id="report-chart" role="img" aria-label="{{ report.chart_title }}"></canvas></div>
+        </section>
+        {{ report.chart_data|json_script:"report-chart-data" }}
+    {% else %}
+        <section class="plantation-panel"><div class="plantation-empty-inline"><i class="bi bi-bar-chart" aria-hidden="true"></i><span>No chart data is available for this report and period.</span></div></section>
+    {% endif %}
+
+    <section class="plantation-table-card report-table-card">
+        <div class="plantation-panel-heading"><div><h2>Records</h2><p>{{ report.table.rows|length }} row{{ report.table.rows|length|pluralize }} in this report</p></div></div>
+        {% if report.table.rows %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr>{% for column in report.table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                        {% for row in report.table.rows %}
+                            <tr>{% for cell in row %}<td>{{ cell|default:"—" }}</td>{% endfor %}</tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="plantation-empty-inline"><i class="bi bi-inbox" aria-hidden="true"></i><span>No records were found for the selected period.</span></div>
+        {% endif %}
+    </section>
+{% else %}
+    <section class="plantation-panel"><div class="plantation-empty-inline"><i class="bi bi-calendar-x" aria-hidden="true"></i><span>Correct the highlighted filters to view this report.</span></div></section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const node = document.getElementById("report-chart-data");
+        const canvas = document.getElementById("report-chart");
+        if (!node || !canvas) return;
+        const source = JSON.parse(node.textContent);
+        const palette = ["#1B4332", "#2D6A4F", "#74A57F", "#C08A32", "#A85C4D"];
+        new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels: source.labels,
+                datasets: source.datasets.map(function (dataset, index) {
+                    return {
+                        label: dataset.label,
+                        data: dataset.data,
+                        backgroundColor: palette[index % palette.length] + "B8",
+                        borderColor: palette[index % palette.length],
+                        borderWidth: 1
+                    };
+                })
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }());
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}{{ worker.user.get_full_name|default:worker.user.username }} | CADMO FLOW{% endblock %}
+{% block page_label %}Worker profile{% endblock %}
+
+{% block content %}
+<section class="page-heading workers-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PEOPLE &amp; OPERATIONS</span>
+        <h1>Worker profile</h1>
+        <p>Employment information and account details.</p>
+    </div>
+    <a class="workers-back-link" href="{% url 'workers:list' %}">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> {% if can_manage_workers %}Worker directory{% else %}Back to workers{% endif %}
+    </a>
+</section>
+
+<section class="worker-profile-card">
+    <div class="worker-profile-identity">
+        <span class="worker-profile-avatar">
+            {% if worker.profile_photo %}
+                <img src="{% url 'workers:photo' worker.pk %}" alt="Profile photo of {{ worker.user.get_full_name|default:worker.user.username }}">
+            {% else %}
+                {{ worker.user.first_name|default:worker.user.username|slice:":1"|upper }}
+            {% endif %}
+        </span>
+        <div>
+            <span class="worker-id-label">{{ worker.worker_id }}</span>
+            <h2>{{ worker.user.get_full_name|default:worker.user.username }}</h2>
+            <p>@{{ worker.user.username }} <span>·</span> Joined {{ worker.joining_date|date:"j F Y" }}</p>
+        </div>
+        <span class="employment-badge employment-{{ worker.employment_status }}">{{ worker.get_employment_status_display }}</span>
+    </div>
+    {% if can_manage_workers %}
+        <div class="worker-profile-actions">
+            <a class="workers-secondary-action" href="{% url 'workers:update' worker.pk %}">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Edit profile
+            </a>
+            <form method="post" action="{% url 'workers:toggle_status' worker.pk %}">
+                {% csrf_token %}
+                {% if worker.employment_status == "active" %}
+                    <button class="workers-danger-action" type="submit">
+                        <i class="bi bi-person-dash" aria-hidden="true"></i> Deactivate
+                    </button>
+                {% else %}
+                    <button class="workers-secondary-action" type="submit">
+                        <i class="bi bi-person-check" aria-hidden="true"></i> Reactivate
+                    </button>
+                {% endif %}
+            </form>
+        </div>
+    {% endif %}
+</section>
+
+<section class="worker-profile-grid">
+    <article class="worker-detail-card">
+        <div class="worker-detail-heading">
+            <span class="worker-form-icon"><i class="bi bi-card-text" aria-hidden="true"></i></span>
+            <div><h2>Contact information</h2><p>Worker's account and contact details.</p></div>
+        </div>
+        <dl class="worker-detail-list">
+            <div><dt>Email</dt><dd>{{ worker.user.email|default:"Not provided" }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ worker.phone_number }}</dd></div>
+            <div><dt>Address</dt><dd>{{ worker.address|linebreaksbr|default:"Not provided" }}</dd></div>
+        </dl>
+    </article>
+
+    <article class="worker-detail-card">
+        <div class="worker-detail-heading">
+            <span class="worker-form-icon"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+            <div><h2>Employment details</h2><p>Current employment status and reporting line.</p></div>
+        </div>
+        <dl class="worker-detail-list">
+            <div><dt>Worker ID</dt><dd>{{ worker.worker_id }}</dd></div>
+            <div><dt>Joining date</dt><dd>{{ worker.joining_date|date:"j F Y" }}</dd></div>
+            {% if request.user.role == "farmer" or request.user == worker.user %}
+                <div><dt>Daily wage</dt><dd>₹{{ worker.daily_wage|floatformat:2 }}</dd></div>
+            {% endif %}
+            <div>
+                <dt>Assigned supervisor</dt>
+                <dd>
+                    {% if worker.assigned_supervisor %}
+                        {{ worker.assigned_supervisor.get_full_name|default:worker.assigned_supervisor.username }}
+                    {% else %}
+                        Not assigned
+                    {% endif %}
+                </dd>
+            </div>
+            <div><dt>Employment status</dt><dd>{{ worker.get_employment_status_display }}</dd></div>
+        </dl>
+    </article>
+</section>
+
+<section class="worker-detail-card worker-history-card">
+    <div class="worker-detail-heading">
+        <span class="worker-form-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+        <div><h2>Work history</h2><p>Task assignments recorded for this worker.</p></div>
+    </div>
+    {% if work_tasks %}
+        <div class="task-table-wrap">
+            <table class="task-table">
+                <thead><tr><th>Task</th><th>Activity</th><th>Deadline</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for task in work_tasks %}
+                        <tr>
+                            <td><a class="task-name-cell" href="{% url 'tasks:detail' task.pk %}"><strong>{{ task.title }}</strong><small>{{ task.task_code }}</small></a></td>
+                            <td>{{ task.get_activity_type_display }}</td>
+                            <td>{{ task.deadline|date:"j M Y" }}</td>
+                            <td><span class="task-status task-status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="worker-history-empty">
+            <i class="bi bi-clipboard2-check" aria-hidden="true"></i>
+            <span>No work assignments are recorded for this worker yet.</span>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

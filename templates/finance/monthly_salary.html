@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly salary calculation | CADMO FLOW{% endblock %}
+{% block page_label %}Monthly salary calculation{% endblock %}
+
+{% block content %}
+<section class="page-heading salary-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> FINANCIAL MANAGEMENT</span>
+        <h1>Monthly salary calculation</h1>
+        <p>Preview wages from recorded attendance, then generate one fixed statement per worker and month.</p>
+    </div>
+    <a class="salary-secondary-action" href="{% url 'finance:salary_dashboard' %}">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Salary overview
+    </a>
+</section>
+
+<section class="salary-month-panel">
+    <form method="get" class="salary-month-form">
+        <div>
+            <label for="{{ month_form.month.id_for_label }}">Salary month</label>
+            {{ month_form.month }}
+            {% for error in month_form.month.errors %}<span class="salary-field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <button class="salary-secondary-action" type="submit"><i class="bi bi-calendar3" aria-hidden="true"></i> Load month</button>
+    </form>
+    <p>Attendance and wage values are captured when a statement is first generated. Existing statements are never duplicated or silently recalculated.</p>
+</section>
+
+{% if submission_error %}
+    <div class="salary-inline-error" role="alert">{{ submission_error }}</div>
+{% endif %}
+
+<section class="salary-table-card">
+    <div class="salary-table-heading">
+        <div><h2>{{ salary_month|date:"F Y" }}</h2><p>{{ salary_rows|length }} active worker{{ salary_rows|length|pluralize }} · amounts use actual worker daily wages</p></div>
+        <span class="salary-snapshot-note"><i class="bi bi-shield-check" aria-hidden="true"></i> One statement per worker/month</span>
+    </div>
+    {% if salary_rows %}
+        <form method="post" class="salary-generation-form">
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ salary_month|date:'Y-m' }}">
+            {{ formset.management_form }}
+            <div class="salary-table-wrap">
+                <table class="salary-table salary-calculation-table">
+                    <thead>
+                        <tr>
+                            <th>Worker</th><th>Present</th><th>Half day</th><th>Absent</th><th>Daily wage</th><th>Earned wage</th><th>Additional</th><th>Deductions</th><th>Advances</th><th>Final payable</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in salary_rows %}
+                            <tr>
+                                <td>
+                                    {{ row.form.worker_id }}
+                                    <a class="salary-worker-cell" href="{% if row.statement %}{% url 'finance:salary_statement' row.statement.pk %}{% else %}{% url 'workers:detail' row.worker.pk %}{% endif %}">
+                                        <strong>{{ row.worker.user.get_full_name|default:row.worker.user.username }}</strong>
+                                        <small>{{ row.worker.worker_id }}</small>
+                                    </a>
+                                    {% for error in row.form.non_field_errors %}<span class="salary-field-error">{{ error }}</span>{% endfor %}
+                                </td>
+                                <td>{{ row.counts.present_days }}</td>
+                                <td>{{ row.counts.half_days }}</td>
+                                <td>{{ row.counts.absent_days }}</td>
+                                <td>₹{{ row.statement.daily_wage|default:row.worker.daily_wage|floatformat:2 }}</td>
+                                <td>₹{{ row.earned_wage|floatformat:2 }}</td>
+                                {% if row.statement %}
+                                    <td>₹{{ row.statement.additional_payments|floatformat:2 }}</td>
+                                    <td>₹{{ row.statement.deductions|floatformat:2 }}</td>
+                                    <td>₹{{ row.statement.advances|floatformat:2 }}</td>
+                                    <td>
+                                        <strong>₹{{ row.statement.payable_amount|floatformat:2 }}</strong>
+                                        <small class="salary-row-state">{{ row.statement.payment_status_label }}</small>
+                                    </td>
+                                {% else %}
+                                    <td>{{ row.form.additional_payments }}{% for error in row.form.additional_payments.errors %}<span class="salary-field-error">{{ error }}</span>{% endfor %}</td>
+                                    <td>{{ row.form.deductions }}{% for error in row.form.deductions.errors %}<span class="salary-field-error">{{ error }}</span>{% endfor %}</td>
+                                    <td>{{ row.form.advances }}{% for error in row.form.advances.errors %}<span class="salary-field-error">{{ error }}</span>{% endfor %}</td>
+                                    <td><strong>₹{{ row.projected_payable|floatformat:2 }}</strong><small class="salary-row-state">Preview</small></td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="salary-generation-footer">
+                <span>Statements are snapshots. Later attendance changes do not alter generated statements.</span>
+                <button class="btn salary-primary-action" type="submit">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Generate missing statements
+                </button>
+            </div>
+        </form>
+    {% else %}
+        <div class="salary-empty-state">
+            <span class="salary-empty-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <h2>No active workers available</h2>
+            <p>Active workers with employment accounts will appear here for salary calculation.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

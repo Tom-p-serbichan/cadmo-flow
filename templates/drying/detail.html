@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.drying_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Drying batch details{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> DRYING BATCH · {{ record.drying_code }}</span><h1>{{ record.harvest_record.plot.name }}</h1><p>{{ record.harvest_record.harvest_code }} · {{ record.get_status_display }} · {{ record.harvest_record.harvest_date|date:"j F Y" }}</p></div>
+    <div class="plantation-heading-actions">{% if can_edit %}<a class="plantation-secondary-action" href="{% url 'drying:update' record.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit batch</a>{% endif %}<a class="plantation-secondary-action" href="{% url 'drying:history' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Batch history</a>{% if can_delete %}<a class="task-danger-action" href="{% url 'drying:delete' record.pk %}"><i class="bi bi-trash" aria-hidden="true"></i> Delete</a>{% endif %}</div>
+</section>
+<section class="task-detail-grid harvest-detail-grid">
+    <article class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Batch information</h2><p>Recorded harvest snapshot and machine cycle</p></div></div>
+        <dl class="plantation-detail-list">
+            <div><dt>Drying ID</dt><dd>{{ record.drying_code }}</dd></div>
+            <div><dt>Source harvest</dt><dd><a href="{% url 'harvest:detail' record.harvest_record_id %}">{{ record.harvest_record.harvest_code }}</a></dd></div>
+            <div><dt>Plot</dt><dd><a href="{% url 'plantation:plot_detail' record.harvest_record.plot_id %}">{{ record.harvest_record.plot.plot_code }} · {{ record.harvest_record.plot.name }}</a></dd></div>
+            <div><dt>Fresh input snapshot</dt><dd>{{ record.fresh_quantity|floatformat:"-3" }} {{ record.fresh_quantity_unit }}</dd></div>
+            <div><dt>Drying method</dt><dd>{{ record.get_drying_method_display }}</dd></div>
+            <div><dt>Machine identifier</dt><dd>{{ record.machine_identifier|default:"Not provided" }}</dd></div>
+            <div><dt>Started</dt><dd>{{ record.started_at|date:"j M Y, H:i"|default:"Not started" }}</dd></div>
+            <div><dt>Completed</dt><dd>{{ record.completed_at|date:"j M Y, H:i"|default:"Not completed" }}</dd></div>
+            <div><dt>Recorded by</dt><dd>{{ record.recorded_by.get_full_name|default:record.recorded_by.username }}</dd></div>
+            <div class="plantation-detail-wide"><dt>Remarks</dt><dd>{{ record.remarks|linebreaksbr|default:"No remarks provided." }}</dd></div>
+        </dl>
+    </article>
+    <article class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Weight results</h2><p>Converted to kilograms for comparison</p></div></div>
+        {% if record.status == "completed" %}
+        <dl class="plantation-detail-list"><div><dt>Fresh input</dt><dd>{{ record.fresh_quantity_grams|floatformat:"0" }} g</dd></div><div><dt>Dried output</dt><dd>{{ record.dried_quantity|floatformat:"-3" }} {{ record.dried_quantity_unit }} · {{ record.dried_quantity_grams|floatformat:"0" }} g</dd></div><div><dt>Weight loss</dt><dd>{{ record.weight_loss_kg|floatformat:"3" }} kg</dd></div><div><dt>Yield</dt><dd>{{ record.yield_percentage }}%</dd></div><div><dt>Sold</dt><dd>{{ record.quantity_sold_grams|floatformat:"0" }} g</dd></div><div><dt>Available stock</dt><dd>{{ record.available_quantity|floatformat:"-3" }} {{ record.dried_quantity_unit }} ({{ record.available_quantity_grams|floatformat:"0" }} g)</dd></div><div><dt>Stock status</dt><dd>{{ record.stock_status.label }}</dd></div></dl>
+        {% else %}<div class="plantation-empty-inline"><i class="bi bi-hourglass-split" aria-hidden="true"></i><span>Final yield and stock become available after the drying batch is completed.</span></div>{% endif %}
+        <p class="harvest-integrity-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Only completed dried output is available for sale. A sale does not change attendance or salary records.</p>
+    </article>
+</section>
+{% if user.role == "farmer" and record.status == "completed" and record.available_quantity_grams > 0 %}
+<section class="plantation-panel"><div class="plantation-panel-heading"><div><h2>Available for sale</h2><p>Sale entries are restricted to the Farmer role and stock is checked transactionally.</p></div><a class="btn plantation-primary-action" href="{% url 'finance:sale_create' %}">Record dried-cardamom sale</a></div></section>
+{% endif %}
+{% endblock %}

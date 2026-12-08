@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_create %}Record expense{% else %}Edit expense{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if is_create %}Record expense{% else %}Edit expense{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> EXPENSE MANAGEMENT</span><h1>{% if is_create %}Record plantation expense{% else %}Edit {{ expense.expense_code }}{% endif %}</h1><p>Record the obligation and actual amount paid separately.</p></div><a class="plantation-secondary-action" href="{% if expense %}{% url 'finance:expense_detail' expense.pk %}{% else %}{% url 'finance:expenses' %}{% endif %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% if expense %}Expense details{% else %}Expenses{% endif %}</a></section>
+<section class="plantation-form-card"><p class="plantation-form-intro">Amount paid may be zero or a partial payment, but cannot exceed the expense total. Receipts accept PDF, JPG, JPEG, or PNG files up to 5 MB.</p>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}{% if form.non_field_errors %}<div class="plantation-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="plantation-form-grid">{% for field in form %}<div class="plantation-form-field{% if field.name == 'description' or field.name == 'remarks' %} plantation-form-field-wide{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>{{ field }}{% if field.name == "receipt" and expense.receipt %}<small class="plantation-help-text">Current receipt: <a href="{% url 'finance:expense_receipt' expense.pk %}">download receipt</a></small>{% endif %}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div>
+        <div class="plantation-form-footer"><span>Only Farmers can create or modify financial records.</span><button class="btn plantation-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {% if is_create %}Save expense{% else %}Save changes{% endif %}</button></div>
+    </form>
+</section>
+{% endblock %}

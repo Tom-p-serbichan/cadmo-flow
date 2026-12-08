@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Dashboard | CADMO FLOW{% endblock %}
+{% block page_label %}Financial Dashboard{% endblock %}
+{% block extra_head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> FINANCE MANAGEMENT</span><h1>{% if request.resolver_match.url_name == "reports" %}Financial Reports{% else %}Financial Dashboard{% endif %}</h1><p>Income, plantation expenses, salary obligations and dried-cardamom stock for the selected period.</p></div>
+    <div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'finance:transactions' %}"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Transactions</a><a class="plantation-secondary-action" href="{% url 'finance:reports' %}"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Reports</a></div>
+</section>
+
+<section class="plantation-table-card harvest-analytics-filters">
+    <form method="get" class="harvest-filter-form">
+        <div class="plantation-panel-heading"><div><h2>Financial period</h2><p>{% if date_from and date_to %}Showing {{ date_from|date:"j M Y" }} – {{ date_to|date:"j M Y" }}{% else %}Choose a valid preset or custom date range.{% endif %}</p></div></div>
+        <div class="harvest-filter-grid">{% for field in form %}<div class="plantation-filter-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Update dashboard</button><a href="{% url 'finance:dashboard' %}">Reset</a></div>
+    </form>
+</section>
+
+<section class="salary-summary-grid" aria-label="Financial summary">
+    <article class="salary-summary-card"><span class="salary-summary-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span><span class="salary-summary-label">Total Sales Revenue</span><strong>₹{{ sales_revenue|floatformat:2 }}</strong><small>All sales, paid or unpaid</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon salary-icon-pending"><i class="bi bi-receipt" aria-hidden="true"></i></span><span class="salary-summary-label">Total Expenses</span><strong>₹{{ total_expenses|floatformat:2 }}</strong><small>Manual expenses + salary obligations</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon salary-icon-paid"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span><span class="salary-summary-label">Net Profit</span><strong>₹{{ net_profit|floatformat:2 }}</strong><small>Revenue less total expenses</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon salary-icon-paid"><i class="bi bi-cash-coin" aria-hidden="true"></i></span><span class="salary-summary-label">Total Income Received</span><strong>₹{{ income_received|floatformat:2 }}</strong><small>Actual customer receipts</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon salary-icon-pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span class="salary-summary-label">Pending Customer Payments</span><strong>₹{{ pending_customer_payments|floatformat:2 }}</strong><small>Sales value not yet received</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon salary-icon-paid"><i class="bi bi-wallet2" aria-hidden="true"></i></span><span class="salary-summary-label">Total Expenses Paid</span><strong>₹{{ total_expenses_paid|floatformat:2 }}</strong><small>Recorded manual + salary payments</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon salary-icon-pending"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span class="salary-summary-label">Pending Expenses</span><strong>₹{{ pending_expenses|floatformat:2 }}</strong><small>Unpaid manual + salary balances</small></article>
+    <article class="salary-summary-card"><span class="salary-summary-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="salary-summary-label">Available Dried Stock</span><strong>{{ available_stock_kg|floatformat:3 }} kg</strong><small>Completed drying output less all sales</small></article>
+</section>
+
+<section class="plantation-panel finance-accounting-note">
+    <div class="plantation-panel-heading"><div><h2>Profit and cash flow are separate</h2><p>Sales revenue and expense obligations affect profit. Only recorded receipts and actual manual/salary payments affect cash flow. Unpaid sales still reserve dried stock.</p></div></div>
+</section>
+
+{% if has_financial_records %}
+<section class="harvest-chart-grid finance-chart-grid" aria-label="Financial charts">
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Monthly Income vs Expenses</h2><p>Rupees (₹), by sale date and expense/salary period</p></div></div><div class="harvest-chart-wrap"><canvas id="finance-income-expenses" role="img" aria-label="Monthly income versus expenses in rupees"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Monthly Profit and Loss</h2><p>Sales revenue minus manual and salary expenses (₹)</p></div></div><div class="harvest-chart-wrap"><canvas id="finance-profit-loss" role="img" aria-label="Monthly profit and loss in rupees"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Expense Category Distribution</h2><p>Manual expenses and generated salary obligations (₹)</p></div></div><div class="harvest-chart-wrap"><canvas id="finance-expense-category" role="img" aria-label="Expenses by category in rupees"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Monthly Sales Trend</h2><p>Recorded sales revenue (₹)</p></div></div><div class="harvest-chart-wrap"><canvas id="finance-sales-trend" role="img" aria-label="Monthly cardamom sales revenue in rupees"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Customer Payment Status</h2><p>Sales value by unpaid, partially paid, and fully paid status (₹)</p></div></div><div class="harvest-chart-wrap"><canvas id="finance-customer-status" role="img" aria-label="Customer payment status in rupees"></canvas></div></article>
+    <article class="plantation-panel harvest-chart-panel"><div class="plantation-panel-heading"><div><h2>Expense Payment Status</h2><p>Manual and salary obligations by payment status (₹)</p></div></div><div class="harvest-chart-wrap"><canvas id="finance-expense-status" role="img" aria-label="Expense payment status in rupees"></canvas></div></article>
+</section>
+{% else %}
+<section class="salary-empty-state"><span class="salary-empty-icon"><i class="bi bi-bar-chart-line" aria-hidden="true"></i></span><h2>No financial records for this period</h2><p>Sales, manual expenses and generated salary statements will appear when recorded in their existing ledgers.</p><a class="btn salary-primary-action" href="{% url 'finance:sales' %}">Open cardamom sales</a><a class="salary-secondary-action" href="{% url 'finance:expense_create' %}">Record an expense</a></section>
+{% endif %}
+
+<section class="plantation-heading-actions finance-quick-links">
+    <a class="btn plantation-primary-action" href="{% url 'finance:sale_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record sale</a>
+    <a class="btn plantation-primary-action" href="{% url 'finance:expense_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record expense</a>
+    <a class="plantation-secondary-action" href="{% url 'finance:salary_dashboard' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Salary and payments</a>
+</section>
+
+{{ chart_data|json_script:"finance-chart-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const node = document.getElementById("finance-chart-data");
+        if (!node) return;
+        const charts = JSON.parse(node.textContent);
+        const palette = ["#1B4332", "#2D6A4F", "#74A57F", "#C08A32", "#A85C4D", "#8A7B49"];
+        function draw(canvasId, key, type) {
+            const canvas = document.getElementById(canvasId);
+            const source = charts[key];
+            if (!canvas || !source || !source.labels.length) return;
+            new Chart(canvas, {
+                type: type,
+                data: {
+                    labels: source.labels,
+                    datasets: source.datasets.map(function (dataset, index) {
+                        return {
+                            label: dataset.label,
+                            data: dataset.data,
+                            backgroundColor: type === "doughnut"
+                                ? palette
+                                : palette[index % palette.length] + "B8",
+                            borderColor: palette[index % palette.length],
+                            tension: 0.25
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "bottom" } },
+                    scales: type === "doughnut" ? {} : { y: { beginAtZero: true } }
+                }
+            });
+        }
+        draw("finance-income-expenses", "monthly_income_expenses", "bar");
+        draw("finance-profit-loss", "monthly_profit_loss", "line");
+        draw("finance-expense-category", "expense_categories", "doughnut");
+        draw("finance-sales-trend", "monthly_sales", "line");
+        draw("finance-customer-status", "customer_payment_status", "doughnut");
+        draw("finance-expense-status", "expense_payment_status", "doughnut");
+    }());
+</script>
+{% endblock %}

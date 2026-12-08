@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found | CADMO FLOW{% endblock %}
+{% block page_label %}Page not found{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <span class="error-code">404</span>
+    <span class="error-icon"><i class="bi bi-compass" aria-hidden="true"></i></span>
+    <h1>We couldn't find that page.</h1>
+    <p>The address may be outdated, or the page may have moved. Check the URL and try again.</p>
+    {% if user.is_authenticated %}
+        <a class="btn login-submit error-action" href="{% url 'home' %}">Return to your workspace</a>
+    {% else %}
+        <a class="btn login-submit error-action" href="{% url 'accounts:login' %}">Go to sign in</a>
+    {% endif %}
+</section>
+{% endblock %}

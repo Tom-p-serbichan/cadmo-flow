@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ plot.plot_code }} · {{ plot.name }} | CADMO FLOW{% endblock %}
+{% block page_label %}Plot details{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION PLOT · {{ plot.plot_code }}</span>
+        <h1>{{ plot.name }}</h1>
+        <p>{{ plot.cardamom_variety }} · {{ plot.area_acres|floatformat:2 }} acres</p>
+    </div>
+    <div class="plantation-heading-actions">
+        {% if can_manage_plots %}
+            <a class="plantation-secondary-action" href="{% url 'plantation:plot_update' plot.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit plot</a>
+            <form method="post" action="{% url 'plantation:plot_toggle' plot.pk %}" onsubmit="return confirm('{% if plot.is_active %}Deactivate{% else %}Activate{% endif %} this plot?');">
+                {% csrf_token %}
+                <button class="plantation-secondary-action" type="submit">{% if plot.is_active %}<i class="bi bi-pause-circle" aria-hidden="true"></i> Deactivate{% else %}<i class="bi bi-play-circle" aria-hidden="true"></i> Activate{% endif %}</button>
+            </form>
+        {% endif %}
+        {% if plot.is_active and can_record_activities %}
+            <a class="plantation-primary-action" href="{% url 'plantation:maintenance_create' %}?plot={{ plot.pk }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record activity</a>
+            <a class="plantation-secondary-action" href="{% url 'plantation:fertilizer_create' %}?plot={{ plot.pk }}"><i class="bi bi-droplet-half" aria-hidden="true"></i> Record fertilizer</a>
+            <a class="plantation-secondary-action" href="{% url 'harvest:create' %}?plot={{ plot.pk }}"><i class="bi bi-basket" aria-hidden="true"></i> Record harvest</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="plantation-plot-overview-grid">
+    <article class="plantation-panel">
+        <div class="plantation-panel-heading"><div><h2>Plot details</h2><p>Plantation profile and current status</p></div><span class="plot-status plot-status-{% if plot.is_active %}active{% else %}inactive{% endif %}">{% if plot.is_active %}Active{% else %}Inactive{% endif %}</span></div>
+        <dl class="plantation-detail-list">
+            <div><dt>Plot ID</dt><dd>{{ plot.plot_code }}</dd></div>
+            <div><dt>Area</dt><dd>{{ plot.area_acres|floatformat:2 }} acres</dd></div>
+            <div><dt>Soil type</dt><dd>{{ plot.soil_type }}</dd></div>
+            <div><dt>Cardamom variety</dt><dd>{{ plot.cardamom_variety }}</dd></div>
+            <div><dt>Planting date</dt><dd>{% if plot.planting_date %}{{ plot.planting_date|date:"j F Y" }}{% else %}Not provided{% endif %}</dd></div>
+            <div><dt>Planting year</dt><dd>{{ plot.planting_year|default:"Not provided" }}</dd></div>
+            <div><dt>Approximate plants</dt><dd>{% if plot.plant_count != None %}{{ plot.plant_count }}{% else %}Not recorded{% endif %}</dd></div>
+            <div><dt>Created by</dt><dd>{{ plot.created_by.get_full_name|default:plot.created_by.username }}</dd></div>
+            <div class="plantation-detail-wide"><dt>Description</dt><dd>{{ plot.description|linebreaksbr|default:"No description provided." }}</dd></div>
+            <div class="plantation-detail-wide"><dt>Additional notes</dt><dd>{{ plot.notes|linebreaksbr|default:"No additional notes." }}</dd></div>
+        </dl>
+    </article>
+    <article class="plantation-panel plantation-plot-task-panel">
+        <div class="plantation-panel-heading"><div><h2>Related work tasks</h2><p>Tasks visible within your account scope</p></div></div>
+        {% if related_tasks %}
+            <ul class="plantation-recent-list">
+                {% for task in related_tasks %}
+                    <li><div><a href="{% url 'tasks:detail' task.pk %}"><strong>{{ task.title }}</strong></a><small>{{ task.task_code }} · Due {{ task.deadline|date:"j M Y" }}</small></div><span class="plantation-inline-status">{{ task.get_status_display }}</span></li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="plantation-empty-inline"><i class="bi bi-clipboard2-check" aria-hidden="true"></i><span>No work tasks are linked to this plot.</span></div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="plantation-panel plantation-history-panel">
+    <div class="plantation-panel-heading"><div><h2>Recent maintenance activities</h2><p>Plot-wise history of recorded work</p></div><a href="{% url 'plantation:maintenance_list' %}?plot={{ plot.pk }}">Full activity history <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    {% if recent_activities %}
+        <div class="plantation-table-wrap"><table class="plantation-table">
+            <thead><tr><th>Activity ID</th><th>Type</th><th>Date</th><th>Description</th><th>Workers</th><th>Cost</th></tr></thead>
+            <tbody>{% for activity in recent_activities %}<tr><td>{{ activity.activity_code }}</td><td>{{ activity.get_activity_type_display }}</td><td>{{ activity.activity_date|date:"j M Y" }}</td><td>{{ activity.description|truncatewords:12 }}</td><td>{{ activity.workers.count }}</td><td>{% if activity.cost != None %}₹{{ activity.cost|floatformat:2 }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        <div class="plantation-empty-inline"><i class="bi bi-tools" aria-hidden="true"></i><span>No maintenance activities have been recorded for this plot.</span></div>
+    {% endif %}
+</section>
+
+<section class="plantation-panel plantation-history-panel">
+    <div class="plantation-panel-heading"><div><h2>Fertilizer history</h2><p>Actual fertilizer applications recorded for this plot</p></div><a href="{% url 'plantation:fertilizer_list' %}?plot={{ plot.pk }}">Full fertilizer history <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    {% if fertilizer_records %}
+        <div class="plantation-table-wrap"><table class="plantation-table">
+            <thead><tr><th>Record ID</th><th>Fertilizer</th><th>Category</th><th>Quantity</th><th>Application date</th><th>Applied by</th><th>Cost</th></tr></thead>
+            <tbody>{% for application in fertilizer_records %}<tr><td>{{ application.application_code }}</td><td>{{ application.fertilizer_name }}</td><td>{{ application.get_category_display }}</td><td>{{ application.quantity|floatformat:"-3" }} {{ application.get_quantity_unit_display }}</td><td>{{ application.application_date|date:"j M Y" }}</td><td>{{ application.applied_by.get_full_name|default:application.applied_by.username }}</td><td>{% if application.cost != None %}₹{{ application.cost|floatformat:2 }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        <div class="plantation-empty-inline"><i class="bi bi-droplet-half" aria-hidden="true"></i><span>No fertilizer applications have been recorded for this plot.</span></div>
+    {% endif %}
+</section>
+
+<section class="plantation-panel plantation-history-panel">
+    <div class="plantation-panel-heading"><div><h2>Harvest history</h2><p>Production totals remain separated by quantity unit{% if latest_harvest %} · Latest harvest {{ latest_harvest.harvest_date|date:"j M Y" }}{% endif %}</p></div><a href="{% url 'harvest:list' %}?plot={{ plot.pk }}">Full harvest history <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    {% if harvest_totals %}
+        <div class="harvest-plot-total-list">{% for total in harvest_totals %}<span><strong>{{ total.total|floatformat:"-3" }}</strong> {{ total.unit_label }} ({{ total.unit }}) total</span>{% endfor %}</div>
+        <div class="plantation-table-wrap"><table class="plantation-table harvest-table">
+            <thead><tr><th>Harvest ID</th><th>Date</th><th>Quantity</th><th>Quality / grade</th><th>Recorded by</th></tr></thead>
+            <tbody>{% for record in harvest_history %}<tr><td><a href="{% url 'harvest:detail' record.pk %}">{{ record.harvest_code }}</a></td><td>{{ record.harvest_date|date:"j M Y" }}</td><td>{{ record.quantity|floatformat:"-3" }} {{ record.quantity_unit }}</td><td>{{ record.quality_grade }}</td><td>{{ record.recorded_by.get_full_name|default:record.recorded_by.username }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="harvest-monthly-summary">
+            <h3>Monthly production</h3>
+            <div class="plantation-table-wrap"><table class="plantation-table harvest-table">
+                <thead><tr><th>Month</th><th>Quantity</th><th>Unit</th></tr></thead>
+                <tbody>{% for month in monthly_production %}<tr><td>{{ month.month_label }}</td><td>{{ month.total|floatformat:"-3" }}</td><td>{{ month.unit_label }} ({{ month.quantity_unit }})</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </div>
+    {% else %}
+        <div class="plantation-empty-inline"><i class="bi bi-basket" aria-hidden="true"></i><span>No harvest records have been recorded for this plot.</span></div>
+    {% endif %}
+</section>
+{% endblock %}

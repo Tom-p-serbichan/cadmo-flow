@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Drying history | CADMO FLOW{% endblock %}
+{% block page_label %}Drying history{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> DRYING RECORDS</span><h1>Drying batch history</h1><p>Find machine-drying records by harvest, plot, date, status or yield.</p></div>
+    <div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'drying:dashboard' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>{% if can_create %}<a class="btn plantation-primary-action" href="{% url 'drying:create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Start batch</a>{% endif %}</div>
+</section>
+<section class="plantation-table-card">
+    <form method="get" class="harvest-filter-form">
+        <div class="harvest-list-filter-grid">{% for field in form %}<div class="plantation-filter-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Apply filters</button><a href="{% url 'drying:history' %}">Reset</a></div>
+    </form>
+    {% if page_obj.object_list %}
+    <div class="plantation-table-wrap"><table class="plantation-table harvest-table"><thead><tr><th>Batch</th><th>Harvest date</th><th>Plot</th><th>Status</th><th>Fresh</th><th>Dried output</th><th>Yield / stock</th><th>Actions</th></tr></thead><tbody>
+    {% for record in page_obj %}<tr>
+        <td><a href="{% url 'drying:detail' record.pk %}">{{ record.drying_code }}</a></td>
+        <td>{{ record.harvest_record.harvest_date|date:"j M Y" }}</td>
+        <td>{{ record.harvest_record.plot.plot_code }} · {{ record.harvest_record.plot.name }}</td>
+        <td>{{ record.get_status_display }}</td>
+        <td>{{ record.fresh_quantity|floatformat:"-3" }} {{ record.fresh_quantity_unit }}</td>
+        <td>{% if record.status == "completed" %}{{ record.dried_quantity|floatformat:"-3" }} {{ record.dried_quantity_unit }}{% else %}—{% endif %}</td>
+        <td>{% if record.status == "completed" %}{{ record.yield_percentage }}% · {{ record.stock_status.label }}{% else %}—{% endif %}</td>
+        <td class="harvest-row-actions"><a href="{% url 'drying:detail' record.pk %}">View</a>{% if record.can_edit_record %}<a href="{% url 'drying:update' record.pk %}">Edit</a>{% endif %}{% if user.role == "farmer" %}<a href="{% url 'drying:delete' record.pk %}">Delete</a>{% endif %}</td>
+    </tr>{% endfor %}
+    </tbody></table></div>
+    {% if page_obj.paginator.num_pages > 1 %}<nav class="plantation-pagination" aria-label="Drying batch pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+    {% else %}<div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-wind" aria-hidden="true"></i></span><h2>No drying batches found</h2><p>Change the filters or start a batch from an eligible harvest record.</p>{% if can_create %}<a class="btn plantation-primary-action" href="{% url 'drying:create' %}">Start batch</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses | CADMO FLOW{% endblock %}
+{% block page_label %}Expenses{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> EXPENSE MANAGEMENT</span><h1>Plantation Expenses</h1><p>Manual plantation expenses and existing salary obligations are kept in their original records.</p></div><div class="plantation-heading-actions"><a class="plantation-secondary-action" href="{% url 'finance:dashboard' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Financial Dashboard</a><a class="btn plantation-primary-action" href="{% url 'finance:expense_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record expense</a></div></section>
+<section class="plantation-table-card">
+    <form method="get" class="harvest-filter-form"><div class="harvest-list-filter-grid">{% for field in filters %}<div class="plantation-filter-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div><div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Apply filters</button><a href="{% url 'finance:expenses' %}">Reset</a></div></form>
+    {% if page_obj.object_list %}
+    <div class="plantation-table-wrap"><table class="plantation-table harvest-table"><thead><tr><th>Expense ID</th><th>Date</th><th>Category</th><th>Title</th><th>Plot</th><th>Amount</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {% for expense in page_obj %}<tr><td><a href="{% url 'finance:expense_detail' expense.pk %}">{{ expense.expense_code }}</a></td><td>{{ expense.expense_date|date:"j M Y" }}</td><td>{{ expense.get_category_display }}</td><td>{{ expense.title }}{% if expense.vendor_name %}<small class="d-block">{{ expense.vendor_name }}</small>{% endif %}</td><td>{{ expense.plot.name|default:"—" }}</td><td>₹{{ expense.amount|floatformat:2 }}</td><td>₹{{ expense.amount_paid|floatformat:2 }}</td><td>₹{{ expense.outstanding_amount|floatformat:2 }}</td><td>{{ expense.payment_status_label }}</td><td class="harvest-row-actions"><a href="{% url 'finance:expense_detail' expense.pk %}">View</a><a href="{% url 'finance:expense_update' expense.pk %}">Edit</a><a href="{% url 'finance:expense_delete' expense.pk %}">Delete</a></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if page_obj.paginator.num_pages > 1 %}<nav class="plantation-pagination" aria-label="Expense pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+    {% else %}<div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><h2>No manual expenses found</h2><p>Adjust your filters or add a plantation expense. Salary expenses remain integrated from the existing Salary module.</p><a class="btn plantation-primary-action" href="{% url 'finance:expense_create' %}">Record expense</a></div>{% endif %}
+</section>
+{% endblock %}

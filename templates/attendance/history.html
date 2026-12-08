@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}{% if worker %}{{ worker.user.get_full_name|default:worker.user.username }} attendance{% else %}Attendance history{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if worker %}Worker attendance history{% else %}Attendance history{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading attendance-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> ATTENDANCE RECORDS</span>
+        <h1>{% if worker %}{{ worker.user.get_full_name|default:worker.user.username }}{% else %}Attendance history{% endif %}</h1>
+        <p>{% if worker %}Attendance records for {{ worker.worker_id }}.{% else %}Review and filter records{% if user.role == "supervisor" %} for your assigned workers{% elif user.role == "worker" %} belonging to your account{% endif %}.{% endif %}</p>
+    </div>
+    {% if user.role != "worker" %}
+        <a class="attendance-primary-action" href="{% url 'attendance:mark' %}">
+            <i class="bi bi-calendar2-plus" aria-hidden="true"></i> Mark attendance
+        </a>
+    {% endif %}
+</section>
+
+<section class="attendance-filter-card">
+    <form method="get" class="attendance-filter-form">
+        {% if show_worker_filter %}
+            <div class="attendance-filter-field">
+                <label for="{{ filters.worker.id_for_label }}">Worker</label>
+                {{ filters.worker }}
+            </div>
+        {% endif %}
+        <div class="attendance-filter-field">
+            <label for="{{ filters.date.id_for_label }}">Date</label>
+            {{ filters.date }}
+        </div>
+        <div class="attendance-filter-field">
+            <label for="{{ filters.month.id_for_label }}">Month</label>
+            {{ filters.month }}
+        </div>
+        <div class="attendance-filter-field">
+            <label for="{{ filters.status.id_for_label }}">Status</label>
+            {{ filters.status }}
+        </div>
+        <div class="attendance-filter-actions">
+            <button class="btn attendance-primary-action" type="submit">Filter records</button>
+            <a class="attendance-reset-link" href="{% if worker %}{% url 'attendance:worker_history' worker.pk %}{% else %}{% url 'attendance:history' %}{% endif %}">Reset</a>
+        </div>
+    </form>
+    {% if filters.errors %}
+        <div class="attendance-inline-error" role="alert">Some filter values are invalid. Review the date and month fields.</div>
+    {% endif %}
+</section>
+
+<section class="attendance-table-card">
+    <div class="attendance-table-heading">
+        <div><h2>{% if worker %}Worker records{% else %}Attendance records{% endif %}</h2><p>{{ page_obj.paginator.count }} record{{ page_obj.paginator.count|pluralize }} found</p></div>
+        {% if worker %}
+            <span class="worker-id-label">{{ worker.worker_id }}</span>
+        {% endif %}
+    </div>
+    {% if page_obj.object_list %}
+        <div class="attendance-table-wrap">
+            <table class="attendance-table">
+                <thead>
+                    <tr><th>Worker</th><th>Date</th><th>Status</th><th>Working days</th><th>Remarks</th><th>Marked by</th>{% if can_edit_attendance or can_delete_attendance %}<th><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+                </thead>
+                <tbody>
+                    {% for record in page_obj %}
+                        <tr>
+                            <td>
+                                <a class="attendance-worker-name" href="{% url 'attendance:worker_history' record.worker_id %}">
+                                    <span><strong>{{ record.worker.user.get_full_name|default:record.worker.user.username }}</strong><small>{{ record.worker.worker_id }}</small></span>
+                                </a>
+                            </td>
+                            <td>{{ record.attendance_date|date:"j M Y" }}</td>
+                            <td><span class="attendance-status status-{{ record.status }}">{{ record.get_status_display }}</span></td>
+                            <td>{{ record.working_days|floatformat:"-1" }}</td>
+                            <td class="attendance-remarks">{{ record.remarks|default:"—" }}</td>
+                            <td>{{ record.created_by.get_full_name|default:record.created_by.username }}</td>
+                            {% if can_edit_attendance or can_delete_attendance %}
+                                <td class="attendance-row-actions">
+                                    {% if can_edit_attendance %}
+                                        <a href="{% url 'attendance:edit' record.pk %}">Edit</a>
+                                    {% endif %}
+                                    {% if can_delete_attendance %}
+                                        <a class="attendance-delete-link" href="{% url 'attendance:delete' record.pk %}">Delete</a>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="attendance-pagination" aria-label="Attendance history pages">
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div>
+                    {% if page_obj.has_previous %}
+                        <a href="?date={{ filters.date.value|urlencode }}&amp;month={{ filters.month.value|urlencode }}&amp;status={{ filters.status.value|urlencode }}{% if show_worker_filter %}&amp;worker={{ filters.worker.value|urlencode }}{% endif %}&amp;page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a href="?date={{ filters.date.value|urlencode }}&amp;month={{ filters.month.value|urlencode }}&amp;status={{ filters.status.value|urlencode }}{% if show_worker_filter %}&amp;worker={{ filters.worker.value|urlencode }}{% endif %}&amp;page={{ page_obj.next_page_number }}">Next</a>
+                    {% endif %}
+                </div>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="attendance-empty-state">
+            <span class="attendance-empty-icon"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+            <h2>No attendance records found</h2>
+            <p>{% if worker %}No attendance has been recorded for this worker in the selected period.{% else %}Try changing the filters or mark attendance to start building a history.{% endif %}</p>
+            {% if user.role != "worker" and not worker %}<a class="attendance-secondary-action" href="{% url 'attendance:mark' %}">Mark attendance</a>{% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

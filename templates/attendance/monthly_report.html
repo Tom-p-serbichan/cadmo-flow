@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly attendance report | CADMO FLOW{% endblock %}
+{% block page_label %}Monthly report{% endblock %}
+
+{% block content %}
+<section class="page-heading attendance-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> ATTENDANCE REPORTS</span>
+        <h1>Monthly worker report</h1>
+        <p>Review present, half-day and absent records for one worker and month.</p>
+    </div>
+    <a class="attendance-secondary-action" href="{% url 'attendance:dashboard' %}">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Attendance overview
+    </a>
+</section>
+
+<section class="attendance-filter-card attendance-report-filter">
+    <form method="get" class="attendance-filter-form">
+        <div class="attendance-filter-field attendance-filter-wide">
+            <label for="{{ report_form.worker.id_for_label }}">Worker</label>
+            {{ report_form.worker }}
+            {% for error in report_form.worker.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="attendance-filter-field">
+            <label for="{{ report_form.month.id_for_label }}">Month</label>
+            {{ report_form.month }}
+            {% for error in report_form.month.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="attendance-filter-actions">
+            <button class="btn attendance-primary-action" type="submit">
+                <i class="bi bi-bar-chart-line" aria-hidden="true"></i> Generate report
+            </button>
+        </div>
+    </form>
+</section>
+
+{% if report %}
+    <section class="attendance-report-heading">
+        <span class="attendance-report-worker-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+        <div>
+            <span class="eyebrow">{{ report.worker.worker_id }}</span>
+            <h2>{{ report.worker.user.get_full_name|default:report.worker.user.username }}</h2>
+            <p>{{ report.month|date:"F Y" }}</p>
+        </div>
+        <button class="attendance-print-button" type="button" onclick="window.print()">
+            <i class="bi bi-printer" aria-hidden="true"></i> Print
+        </button>
+    </section>
+    <section class="attendance-report-grid" aria-label="Monthly attendance totals">
+        <article class="attendance-report-card"><span>Present days</span><strong>{{ report.present }}</strong></article>
+        <article class="attendance-report-card"><span>Half days</span><strong>{{ report.half_day }}</strong></article>
+        <article class="attendance-report-card"><span>Absent days</span><strong>{{ report.absent }}</strong></article>
+        <article class="attendance-report-card attendance-report-total"><span>Total working days</span><strong>{{ report.working_days|floatformat:"-1" }}</strong><small>Present + (Half day × 0.5)</small></article>
+    </section>
+    <section class="attendance-report-footnote">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <span>Totals are calculated from attendance records saved for this worker and month. Days without a record are not included.</span>
+    </section>
+{% elif request.GET and not report_form.errors %}
+    <section class="attendance-empty-state attendance-report-empty">
+        <span class="attendance-empty-icon"><i class="bi bi-calendar-x" aria-hidden="true"></i></span>
+        <h2>No attendance recorded for this selection</h2>
+        <p>There are no saved records for the selected worker and month.</p>
+    </section>
+{% else %}
+    <section class="attendance-empty-state attendance-report-empty">
+        <span class="attendance-empty-icon"><i class="bi bi-bar-chart-line" aria-hidden="true"></i></span>
+        <h2>Select a worker and month</h2>
+        <p>The report will show totals calculated from saved attendance records.</p>
+    </section>
+{% endif %}
+{% endblock %}

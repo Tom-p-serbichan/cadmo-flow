@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ record.drying_code }} | CADMO FLOW{% endblock %}
+{% block page_label %}Delete drying batch{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> CONFIRMATION REQUIRED</span><h1>Delete {{ record.drying_code }}?</h1><p>A batch with linked sales cannot be deleted. Deleting a batch removes its drying record, not its harvest.</p></div></section>
+<section class="plantation-form-card harvest-delete-card"><p><strong>{{ record.harvest_record.plot.name }}</strong> · {{ record.harvest_record.harvest_code }} · {{ record.get_status_display }}</p>
+    <div class="plantation-form-footer"><a class="plantation-secondary-action" href="{% url 'drying:detail' record.pk %}">Cancel</a><form method="post">{% csrf_token %}<input type="hidden" name="confirm" value="yes"><button class="btn task-danger-action" type="submit" onclick="return confirm('Permanently delete this drying batch?');"><i class="bi bi-trash" aria-hidden="true"></i> Delete batch</button></form></div>
+</section>
+{% endblock %}

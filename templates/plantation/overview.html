@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Plantation management | CADMO FLOW{% endblock %}
+{% block page_label %}Plantation management{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION OPERATIONS</span>
+        <h1>Plantation overview</h1>
+        <p>{% if user.role == "farmer" %}Manage plot details and keep a reliable record of plantation inputs and maintenance.{% else %}Review plots linked to your assigned work and record authorized activities.{% endif %}</p>
+    </div>
+    <div class="plantation-heading-actions">
+        {% if can_manage_plots %}
+            <a class="btn plantation-primary-action" href="{% url 'plantation:plot_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add plot</a>
+        {% endif %}
+        <a class="plantation-secondary-action" href="{% url 'plantation:plot_list' %}"><i class="bi bi-map" aria-hidden="true"></i> View plots</a>
+    </div>
+</section>
+
+<section class="plantation-summary-grid" aria-label="Plantation summary">
+    <article class="plantation-summary-card">
+        <span class="plantation-summary-icon"><i class="bi bi-map" aria-hidden="true"></i></span>
+        <span class="plantation-summary-label">Total plots</span>
+        <strong>{{ total_plots }}</strong>
+        <small>Within your authorized scope</small>
+    </article>
+    <article class="plantation-summary-card">
+        <span class="plantation-summary-icon plantation-icon-active"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+        <span class="plantation-summary-label">Active plots</span>
+        <strong>{{ active_plots }}</strong>
+        <small>Available for new assignments</small>
+    </article>
+    <article class="plantation-summary-card">
+        <span class="plantation-summary-icon plantation-icon-area"><i class="bi bi-bounding-box" aria-hidden="true"></i></span>
+        <span class="plantation-summary-label">Total area</span>
+        <strong>{{ total_area|floatformat:2 }}</strong>
+        <small>Acres across recorded plots</small>
+    </article>
+    <article class="plantation-summary-card">
+        <span class="plantation-summary-icon plantation-icon-plants"><i class="bi bi-flower1" aria-hidden="true"></i></span>
+        <span class="plantation-summary-label">Recorded plants</span>
+        <strong>{% if total_plants != None %}{{ total_plants }}{% else %}—{% endif %}</strong>
+        <small>{% if total_plants != None %}Across plots with plant counts{% else %}No plant counts recorded{% endif %}</small>
+    </article>
+</section>
+
+<section class="plantation-quick-links" aria-label="Plantation records">
+    <a href="{% url 'plantation:plot_list' %}"><i class="bi bi-map" aria-hidden="true"></i><span><strong>Plots</strong><small>Plot records and activity history</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    <a href="{% url 'plantation:fertilizer_list' %}"><i class="bi bi-droplet-half" aria-hidden="true"></i><span><strong>Fertilizer applications</strong><small>Actual application records and usage</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    <a href="{% url 'plantation:maintenance_list' %}"><i class="bi bi-tools" aria-hidden="true"></i><span><strong>Maintenance activities</strong><small>Plot-wise work history</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+</section>
+
+<section class="plantation-overview-grid">
+    <article class="plantation-panel">
+        <div class="plantation-panel-heading"><div><h2>Recent maintenance</h2><p>Latest activities recorded in your scope</p></div><a href="{% url 'plantation:maintenance_list' %}">View history <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+        {% if recent_activities %}
+            <ul class="plantation-recent-list">
+                {% for activity in recent_activities %}
+                    <li>
+                        <div><strong>{{ activity.get_activity_type_display }}</strong><small>{{ activity.plot.plot_code }} · {{ activity.plot.name }} · {{ activity.activity_date|date:"j M Y" }}</small></div>
+                        <span>{{ activity.recorded_by.get_full_name|default:activity.recorded_by.username }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="plantation-empty-inline"><i class="bi bi-tools" aria-hidden="true"></i><span>No maintenance activities have been recorded.</span></div>
+        {% endif %}
+    </article>
+    <article class="plantation-panel">
+        <div class="plantation-panel-heading"><div><h2>Recent fertilizer applications</h2><p>Actual inputs recorded by authorized users</p></div><a href="{% url 'plantation:fertilizer_list' %}">View history <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+        {% if recent_fertilizer %}
+            <ul class="plantation-recent-list">
+                {% for application in recent_fertilizer %}
+                    <li>
+                        <div><strong>{{ application.fertilizer_name }}</strong><small>{{ application.plot.plot_code }} · {{ application.plot.name }} · {{ application.application_date|date:"j M Y" }}</small></div>
+                        <span>{{ application.quantity|floatformat:"-3" }} {{ application.get_quantity_unit_display }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="plantation-empty-inline"><i class="bi bi-droplet-half" aria-hidden="true"></i><span>No fertilizer applications have been recorded.</span></div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="plantation-panel plantation-plot-summary-panel">
+    <div class="plantation-panel-heading"><div><h2>Plot-wise activity summary</h2><p>Recorded maintenance and fertilizer entries per plot</p></div><a href="{% url 'plantation:plot_list' %}">All plots <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    {% if plot_summaries %}
+        <div class="plantation-table-wrap">
+            <table class="plantation-table">
+                <thead><tr><th>Plot</th><th>Area</th><th>Status</th><th>Maintenance</th><th>Fertilizer records</th></tr></thead>
+                <tbody>
+                    {% for plot in plot_summaries %}
+                        <tr>
+                            <td><a class="plantation-plot-cell" href="{% url 'plantation:plot_detail' plot.pk %}"><strong>{{ plot.name }}</strong><small>{{ plot.plot_code }}</small></a></td>
+                            <td>{{ plot.area_acres|floatformat:2 }} acres</td>
+                            <td><span class="plot-status plot-status-{% if plot.is_active %}active{% else %}inactive{% endif %}">{% if plot.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                            <td>{{ plot.maintenance_count }}</td>
+                            <td>{{ plot.fertilizer_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-map" aria-hidden="true"></i></span><h2>No plots recorded</h2><p>{% if can_manage_plots %}Add your first plot to start keeping plantation records.{% else %}Plots assigned to your tasks will appear here.{% endif %}</p>{% if can_manage_plots %}<a class="btn plantation-primary-action" href="{% url 'plantation:plot_create' %}">Add plot</a>{% endif %}</div>
+    {% endif %}
+</section>
+{% endblock %}

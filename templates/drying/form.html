@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_create %}Start drying batch{% else %}Edit drying batch{% endif %} | CADMO FLOW{% endblock %}
+{% block page_label %}{% if is_create %}Start drying batch{% else %}Edit drying batch{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-heading harvest-page-heading">
+    <div><span class="eyebrow"><span class="eyebrow-line"></span> MACHINE DRYING</span><h1>{% if is_create %}Start a drying batch{% else %}Update {{ record.drying_code }}{% endif %}</h1><p>One batch processes the complete fresh quantity of a single eligible harvest.</p></div>
+    <a class="plantation-secondary-action" href="{% if record %}{% url 'drying:detail' record.pk %}{% else %}{% url 'drying:history' %}{% endif %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% if record %}Batch details{% else %}Batch history{% endif %}</a>
+</section>
+<section class="plantation-form-card">
+    <p class="plantation-form-intro">Fresh-harvest quantity and unit are captured as an immutable snapshot. Dried stock is only available after the batch is completed.</p>
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="plantation-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="plantation-form-grid">
+            {% for field in form %}
+            <div class="plantation-form-field{% if field.name == 'remarks' %} plantation-form-field-wide{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                {{ field }}
+                {% if field.name == "harvest_record" %}<small id="harvest-snapshot" class="plantation-help-text">Choose an eligible harvest to review its date, plot and recorded fresh quantity.</small>{% endif %}
+                {% if field.name == "status" %}<small class="plantation-help-text">Not Started needs no timestamps; In Progress needs a start time; Completed needs start, completion and final dried weight.</small>{% endif %}
+                {% for error in field.errors %}<span class="plantation-field-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="plantation-form-footer"><span>Bag-measured harvests are excluded because no reliable bag weight conversion is recorded.</span><button class="btn plantation-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {% if is_create %}Create drying batch{% else %}Save changes{% endif %}</button></div>
+    </form>
+</section>
+{{ form.harvest_details|json_script:"drying-harvest-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const select = document.getElementById("id_harvest_record");
+        const target = document.getElementById("harvest-snapshot");
+        const dataNode = document.getElementById("drying-harvest-data");
+        if (!select || !target || !dataNode) return;
+        const harvests = JSON.parse(dataNode.textContent);
+        function updateSnapshot() {
+            const data = harvests[select.value];
+            target.textContent = data
+                ? data.harvest_code + " · " + data.date + " · " + data.plot
+                    + " · Full fresh quantity: " + data.quantity + " " + data.unit
+                : "Choose an eligible harvest to review its date, plot and recorded fresh quantity.";
+        }
+        select.addEventListener("change", updateSnapshot);
+        updateSnapshot();
+    }());
+</script>
+{% endblock %}

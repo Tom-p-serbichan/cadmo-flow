@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Mark attendance | CADMO FLOW{% endblock %}
+{% block page_label %}Mark attendance{% endblock %}
+
+{% block content %}
+<section class="page-heading attendance-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> DAILY RECORDS</span>
+        <h1>Mark attendance</h1>
+        <p>Mark attendance for active workers in your {% if user.role == "supervisor" %}assigned group{% else %}plantation{% endif %}.</p>
+    </div>
+</section>
+
+<section class="attendance-date-panel">
+    <div>
+        <span class="attendance-date-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+        <div><h2>Attendance date</h2><p>Choose a date to load or update that day's records.</p></div>
+    </div>
+    <form method="get" class="attendance-date-form">
+        <label for="{{ date_form.attendance_date.id_for_label }}">Date</label>
+        {{ date_form.attendance_date }}
+        {% for error in date_form.attendance_date.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+        <button class="attendance-secondary-action" type="submit">Load date</button>
+    </form>
+</section>
+
+<section class="attendance-table-card attendance-marking-card">
+    <div class="attendance-table-heading">
+        <div>
+            <h2>Worker attendance</h2>
+            <p>{{ selected_date|date:"l, j F Y" }} <span>·</span> {{ workers|length }} active worker{{ workers|length|pluralize }}</p>
+        </div>
+        <span class="attendance-rule-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Present 1 day · Half day 0.5 · Absent 0</span>
+    </div>
+    {% if submission_error %}
+        <div class="attendance-inline-error" role="alert">{{ submission_error }}</div>
+    {% endif %}
+    {% if formset.non_form_errors %}
+        <div class="attendance-inline-error" role="alert">{{ formset.non_form_errors }}</div>
+    {% endif %}
+
+    {% if workers %}
+        <form method="post" class="attendance-mark-form">
+            {% csrf_token %}
+            <input type="hidden" name="attendance_date" value="{{ selected_date|date:'Y-m-d' }}">
+            {{ formset.management_form }}
+            <div class="attendance-table-wrap">
+                <table class="attendance-table attendance-entry-table">
+                    <thead>
+                        <tr><th>Worker</th><th>Attendance status</th><th>Remarks</th><th><span class="visually-hidden">Validation</span></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in attendance_rows %}
+                            <tr>
+                                <td>
+                                    {{ row.form.worker_id }}
+                                    <a class="attendance-worker-name" href="{% url 'attendance:worker_history' row.worker.pk %}">
+                                        <span class="attendance-worker-avatar">{{ row.worker.user.first_name|default:row.worker.user.username|slice:":1"|upper }}</span>
+                                        <span>
+                                            <strong>{{ row.worker.user.get_full_name|default:row.worker.user.username }}</strong>
+                                            <small>{{ row.worker.worker_id }}</small>
+                                        </span>
+                                    </a>
+                                </td>
+                                <td>
+                                    {{ row.form.status }}
+                                    {% for error in row.form.status.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+                                </td>
+                                <td>
+                                    {{ row.form.remarks }}
+                                    {% for error in row.form.remarks.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+                                </td>
+                                <td>
+                                    {% for error in row.form.worker_id.errors %}<span class="attendance-field-error">{{ error }}</span>{% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="attendance-form-footer">
+                <span>Existing records for this date will be updated, not duplicated.</span>
+                <button class="btn attendance-primary-action" type="submit">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Save attendance
+                </button>
+            </div>
+        </form>
+    {% else %}
+        <div class="attendance-empty-state">
+            <span class="attendance-empty-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <h2>No active workers available</h2>
+            <p>There are no active workers{% if user.role == "supervisor" %} assigned to you{% endif %} to mark for attendance.</p>
+            {% if user.role == "farmer" %}<a class="attendance-secondary-action" href="{% url 'workers:create' %}">Add a worker</a>{% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

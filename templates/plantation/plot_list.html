@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Plantation plots | CADMO FLOW{% endblock %}
+{% block page_label %}Plots{% endblock %}
+
+{% block content %}
+<section class="page-heading plantation-page-heading">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> PLANTATION RECORDS</span>
+        <h1>Plantation plots</h1>
+        <p>Search plot details and review status, area and planting information.</p>
+    </div>
+    <div class="plantation-heading-actions">
+        <a class="plantation-secondary-action" href="{% url 'plantation:overview' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>
+        {% if can_manage_plots %}<a class="btn plantation-primary-action" href="{% url 'plantation:plot_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add plot</a>{% endif %}
+    </div>
+</section>
+
+<section class="plantation-table-card">
+    <form method="get" class="plantation-filter-form">
+        <div class="plantation-filter-field plantation-filter-search"><label for="{{ filters.search.id_for_label }}">Search plots</label>{{ filters.search }}</div>
+        <div class="plantation-filter-field"><label for="{{ filters.status.id_for_label }}">Plot status</label>{{ filters.status }}</div>
+        <div class="plantation-filter-actions"><button class="btn plantation-primary-action" type="submit">Search</button><a href="{% url 'plantation:plot_list' %}">Reset</a></div>
+    </form>
+    {% if page_obj.object_list %}
+        <div class="plantation-table-wrap">
+            <table class="plantation-table">
+                <thead><tr><th>Plot</th><th>Area</th><th>Soil</th><th>Variety</th><th>Planting</th><th>Plants</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    {% for plot in page_obj %}
+                        <tr>
+                            <td><a class="plantation-plot-cell" href="{% url 'plantation:plot_detail' plot.pk %}"><strong>{{ plot.name }}</strong><small>{{ plot.plot_code }}</small></a></td>
+                            <td>{{ plot.area_acres|floatformat:2 }} acres</td>
+                            <td>{{ plot.soil_type }}</td>
+                            <td>{{ plot.cardamom_variety }}</td>
+                            <td>{% if plot.planting_date %}{{ plot.planting_date|date:"j M Y" }}{% else %}{{ plot.planting_year }}{% endif %}</td>
+                            <td>{% if plot.plant_count != None %}{{ plot.plant_count }}{% else %}—{% endif %}</td>
+                            <td><span class="plot-status plot-status-{% if plot.is_active %}active{% else %}inactive{% endif %}">{% if plot.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                            <td><a class="plantation-view-link" href="{% url 'plantation:plot_detail' plot.pk %}">View</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="plantation-pagination" aria-label="Plot pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>
+        {% endif %}
+    {% else %}
+        <div class="plantation-empty-state"><span class="plantation-empty-icon"><i class="bi bi-map" aria-hidden="true"></i></span><h2>No plots found</h2><p>{% if can_manage_plots %}Change the filters or add a plot to begin recording plantation details.{% else %}Plots associated with your assigned work will appear here.{% endif %}</p>{% if can_manage_plots %}<a class="btn plantation-primary-action" href="{% url 'plantation:plot_create' %}">Add plot</a>{% endif %}</div>
+    {% endif %}
+</section>
+{% endblock %}
